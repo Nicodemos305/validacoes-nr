@@ -473,3 +473,70 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible { 
 .identification-card .coupon-status { justify-self:start; background:rgba(255,255,255,.16); color:white; }
 .company-page .subscription-current p { line-height:1.65; }
 .company-page .ads-new-button { margin-top:1rem; }
+
+/* Revisão visual dos prints: utilitários ausentes no CSS pré-compilado e respiros. */
+.mt-3 { margin-top:.75rem; }
+.mt-5 { margin-top:1.25rem; }
+.gap-1 { gap:.25rem; }
+.gap-3 { gap:.75rem; }
+.py-2\.5 { padding-top:.625rem; padding-bottom:.625rem; }
+.max-w-md { max-width:28rem; }
+.text-red-600 { color:#dc2626; }
+.border-dashed { border-style:dashed; }
+.underline { text-decoration-line:underline; }
+.h-9 { height:2.25rem; }
+.w-9 { width:2.25rem; }
+.bottom-4 { bottom:1rem; }
+.left-5 { left:1.25rem; }
+.right-5 { right:1.25rem; }
+#form-cupom { padding:1.75rem; border-radius:1.5rem; }
+#form-cupom h2 { margin:0; line-height:1.2; }
+#form-cupom p { margin-top:.65rem; line-height:1.55; }
+#form-cupom label { margin-top:1.35rem; margin-bottom:.55rem; }
+#form-cupom input { min-height:3.25rem; padding:.85rem 1rem; }
+#form-cupom > div { display:flex; gap:.85rem; margin-top:1.35rem; }
+#form-cupom button { min-height:3.15rem; padding:.85rem 1rem; }
+#modal-generico > div { padding:1.75rem; border-radius:1.5rem; }
+#modal-generico h3 { margin-top:.25rem; margin-bottom:.65rem; line-height:1.3; }
+#modal-generico p { margin-bottom:1.5rem; }
+#modal-generico button { min-height:3.15rem; }
+.coupon-filters { flex-wrap:wrap; overflow-x:visible; padding:.85rem 0 1.15rem; }
+.coupon-filters button { min-height:2.75rem; }
+.coupons-intro { margin:0; line-height:1.55; }
+.subscription-checkout div { gap:.85rem; margin-top:1.15rem; }
+.subscription-checkout button,.subscription-cancel { min-height:3rem; padding:.85rem 1.1rem; }
+.payment-card { gap:.65rem; padding:1.15rem; }
+.payment-card div { align-items:flex-start; }
+.ads-heading { margin-bottom:1rem; }
+.ads-heading h2 { line-height:1.15; }
+.ads-heading span { display:block; line-height:1.5; }
+.ads-new-button { min-height:3rem; }
+.ad-card-actions { flex-wrap:wrap; gap:.75rem; }
+.ad-card-actions button { min-height:2.75rem; }
+.ad-weekdays,.ad-checks { gap:.9rem 1.15rem; }
+.ad-weekdays label,.ad-checks label { display:inline-flex; align-items:center; gap:.45rem; }
+.register-field { gap:.5rem; }
+.register-terms { gap:.75rem; padding:1.1rem; }
+.plan-card button { min-height:3rem; margin-top:1.25rem; }
+.brand-hero-actions { gap:.85rem; margin-top:1.15rem; }
+.brand-hero-actions button { min-height:2.9rem; }
+.offer-toolbar { gap:1rem; padding:1rem; }
+.offer-search input { min-height:3.25rem; }
+.category-band #filtros-container { padding-bottom:.35rem; }
+#pj-menu-grid { gap:1rem !important; }
+#pj-menu-grid > button { min-height:8.5rem; padding:1.15rem .75rem !important; }
+@media (max-width:560px) {
+    #form-cupom { padding:1.35rem; }
+    #form-cupom > div { gap:.75rem; }
+    .coupons-summary,.ads-wrap .coupons-summary { gap:.6rem; }
+    .coupons-summary article { padding:.85rem; }
+    .coupons-summary strong { font-size:1.18rem; white-space:nowrap; }
+    .coupons-summary span { font-size:.68rem; line-height:1.35; }
+    .ads-heading h2 { font-size:1.65rem; white-space:nowrap; }
+    .ads-new-button { padding:.75rem .85rem; }
+    .offer-search input { font-size:.9rem; padding-right:3.35rem; }
+    .offer-search input::placeholder { font-size:.86rem; }
+    .subscription-checkout div { display:grid; grid-template-columns:1fr; }
+    .subscription-checkout button { width:100%; }
+    #pj-menu-grid > button { min-height:7.75rem; }
+}
