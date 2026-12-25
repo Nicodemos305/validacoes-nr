@@ -52,11 +52,11 @@ let ofertasDB = [];
         }
 
         function navegar(rotaId) {
-            if (!usuarioLogado && ['menu-pj','renda','extrato','dna','perfil','configuracoes','cupons','anuncios','assinatura'].includes(rotaId)) {
+            if (!usuarioLogado && ['menu-pj','renda','extrato','dna','perfil','configuracoes','cupons','anuncios','assinatura','editar-dados','identificacao','economias'].includes(rotaId)) {
                 rotaDepoisDoLogin = rotaId;
                 rotaId = 'login';
             }
-            if (usuarioLogado?.type === 'pj' && ['home-pf', 'dna', 'renda', 'extrato', 'cupons'].includes(rotaId)) rotaId = 'menu-pj';
+            if (usuarioLogado?.type === 'pj' && ['home-pf', 'dna', 'renda', 'extrato', 'cupons', 'economias'].includes(rotaId)) rotaId = 'menu-pj';
             if (usuarioLogado?.type === 'pf' && rotaId === 'menu-pj') rotaId = 'home-pf';
             if (rotaId === 'home') {
                 if(usuarioLogado) rotaId = usuarioLogado.type === 'pf' ? 'home-pf' : 'menu-pj';
@@ -77,7 +77,7 @@ let ofertasDB = [];
             const titleText = document.getElementById('header-title-text');
             const nav = document.getElementById('bottom-nav');
             
-            const publicHome = !usuarioLogado && ['home-pf','como-usar'].includes(rotaId);
+            const publicHome = !usuarioLogado && ['home-pf','como-usar','fale-conosco','a-empresa'].includes(rotaId);
             const businessAccount = usuarioLogado?.type === 'pj';
             if (rotaId === 'login' || rotaId === 'cadastro') {
                 header.classList.add('hidden');
@@ -102,7 +102,7 @@ let ofertasDB = [];
                     'como-usar': 'Como usar',
                     'cupons': 'Meus cupons',
                     'anuncios': 'Meus anúncios',
-                    'assinatura': 'Minha assinatura'
+                    'assinatura': 'Minha assinatura', 'editar-dados': 'Editar dados', 'identificacao': 'Identificação', 'economias': 'Economias', 'fale-conosco': 'Fale conosco', 'a-empresa': 'A empresa'
                     ,'perfil': 'Meu Perfil'
                     ,'configuracoes': 'Configurações'
                 };
@@ -115,6 +115,9 @@ let ofertasDB = [];
             if (rotaId === 'cupons') carregarCupons();
             if (rotaId === 'anuncios') carregarAnuncios();
             if (rotaId === 'assinatura') carregarAssinatura();
+            if (rotaId === 'editar-dados') preencherEditarDados();
+            if (rotaId === 'identificacao') carregarIdentificacao();
+            if (rotaId === 'economias') carregarEconomias();
             
             // Rola para o topo sempre que trocar de tela
             const contentArea = document.querySelector('.content-area');

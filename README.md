@@ -1,6 +1,6 @@
 # EuQuero Vantagens — POC
 
-Aplicação separada em frontend estático (HTML, CSS e JavaScript sem framework) e API Node.js com SQLite. As Fases 1, 2, 3, 4 e 5 do plano de ajustes aplicam a identidade roxa e laranja dos layouts, home com busca e distância, categorias, planos, rodapé institucional cadastros completos por plano, resgate de ofertas, cupons por status, anúncios Master e checkout simulado. O CSS de utilitários compilado fica em `public/styles.css` e os ajustes do produto em `public/site.css`.
+Aplicação separada em frontend estático (HTML, CSS e JavaScript sem framework) e API Node.js com SQLite. As Fases 1 a 6 do plano de ajustes aplicam a identidade roxa e laranja dos layouts, home com busca e distância, categorias, planos, rodapé institucional cadastros completos por plano, resgate de ofertas, cupons por status, anúncios Master, checkout simulado, menu completo, identificação e economias. O CSS de utilitários compilado fica em `public/styles.css` e os ajustes do produto em `public/site.css`.
 
 ## Executar localmente
 
@@ -39,6 +39,7 @@ Os dados são semeados uma vez e permanecem no SQLite. Use um banco limpo para r
 - `GET/POST /api/business/offers`, `PUT/DELETE /api/business/offers/:id`
 - `GET /api/payments`, `POST /api/checkout`, `POST /api/payments/:id/simulate`
 - `POST /api/payments/simulated-webhook`, `POST /api/subscriptions/cancel`
+- `PUT /api/profile`, `GET /api/identification`, `GET /api/economies`, `POST /api/support`
 - `GET /api/transfers` (extrato privado dos saques e resumo de valores/status)
 - `POST /api/dna/simulate`
 - `POST /api/transfers` (valida senha e saldo liberado e registra uma solicitação simulada em transação SQLite; não movimenta dinheiro)

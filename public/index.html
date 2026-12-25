@@ -37,8 +37,23 @@
                 <a href="#" onclick="navegar('como-usar'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-device-mobile-camera text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Como usar</span>
                 </a>
+                <a href="#" onclick="navegar('editar-dados'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-pencil-simple text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Editar dados</span>
+                </a>
+                <a href="#" onclick="navegar('identificacao'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-identification-card text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Identificação</span>
+                </a>
                 <a href="#" onclick="navegar('cupons'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-ticket text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Meus cupons</span>
+                </a>
+                <a href="#" onclick="navegar('economias'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-piggy-bank text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Economias</span>
+                </a>
+                <a href="#" onclick="navegar('renda'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-wallet text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Rendimentos</span>
+                </a>
+                <a href="#" onclick="navegar('dna'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-dna text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">DNA</span>
                 </a>
                 <a href="#" onclick="navegar('assinatura'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-credit-card text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Assinatura</span>
@@ -52,18 +67,21 @@
                 <a href="#" onclick="navegar('configuracoes'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-bell-ringing text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Notificações</span>
                 </a>
+                <a href="#" onclick="navegar('a-empresa'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-buildings text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">A empresa</span>
+                </a>
                 <div class="h-px bg-gray-100 my-2"></div>
                 <a href="#" onclick="navegar('configuracoes'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-gear text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Configurações</span>
                 </a>
-                <a href="#" onclick="mostrarMsgCustomizada('Central de Ajuda', 'A Central de Ajuda ainda não está disponível nesta versão.'); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
-                    <i class="ph ph-headset text-xl text-gray-400 mr-3"></i> <span class="font-semibold text-sm">Central de Ajuda</span>
+                <a href="#" onclick="navegar('fale-conosco'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-headset text-xl text-gray-400 mr-3"></i> <span class="font-semibold text-sm">Fale conosco</span>
                 </a>
             </div>
             
             <div class="p-4 border-t border-gray-100 pb-[calc(1rem+var(--safe-area-inset-bottom))]">
                 <button onclick="fazerLogout(); toggleMenu();" class="w-full flex items-center justify-center p-3 rounded-xl bg-red-50 text-eqRed hover:bg-red-100 transition font-bold text-sm">
-                    <i class="ph ph-sign-out text-lg mr-2"></i> Sair do App
+                    <i class="ph ph-sign-out text-lg mr-2"></i> Sair
                 </button>
             </div>
         </aside>
@@ -284,8 +302,8 @@
                 <footer class="brand-footer">
                     <div>
                         <strong>Sobre o EuQueroVantagens</strong>
-                        <button type="button" onclick="mostrarMsgCustomizada('Fale conosco', 'O canal oficial de contato ainda será definido.')">Fale conosco</button>
-                        <button type="button" onclick="mostrarMsgCustomizada('A empresa', 'A página institucional entra no acabamento do plano de ajustes.')">A empresa</button>
+                        <button type="button" onclick="navegar('fale-conosco')">Fale conosco</button>
+                        <button type="button" onclick="navegar('a-empresa')">A empresa</button>
                         <button type="button" onclick="mostrarMsgCustomizada('Políticas de privacidade', 'O texto oficial ainda será definido antes da publicação.')">Políticas de privacidade</button>
                         <button type="button" onclick="navegar('como-usar')">Como usar</button>
                     </div>
@@ -611,6 +629,78 @@
                     <div id="subscription-actions" class="subscription-actions"></div>
                     <h3>Histórico de cobranças</h3>
                     <div id="payments-list" class="payments-list" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <section id="screen-editar-dados" class="screen internal-screen">
+                <div class="internal-wrap">
+                    <p class="coupons-eyebrow">Minha conta</p><h2>Editar dados</h2>
+                    <form id="edit-profile-form" class="ad-form" onsubmit="salvarDados(event)">
+                        <div id="edit-profile-error" class="register-error hidden" role="alert"></div>
+                        <div class="register-grid">
+                            <label class="register-field register-wide">Nome<input id="edit-name" required maxlength="120"></label>
+                            <label class="register-field">Data de nascimento<input id="edit-birth-date" type="date"></label>
+                            <label class="register-field">E-mail<input id="edit-email" type="email" maxlength="160"></label>
+                            <label class="register-field">CEP<input id="edit-postal-code" maxlength="9"></label>
+                            <label class="register-field register-wide">Endereço<input id="edit-address" maxlength="200"></label>
+                            <label class="register-field">Bairro<input id="edit-neighborhood" maxlength="100"></label>
+                            <label class="register-field">Cidade<input id="edit-city" maxlength="100"></label>
+                            <label class="register-field">Estado (UF)<input id="edit-state" maxlength="2"></label>
+                            <label class="register-field">WhatsApp/telefone<input id="edit-whatsapp" maxlength="16"></label>
+                            <label class="register-field">Instagram<input id="edit-instagram" maxlength="80"></label>
+                            <label class="register-field">Facebook<input id="edit-facebook" maxlength="120"></label>
+                            <label class="register-field">Site<input id="edit-website" type="url" maxlength="300"></label>
+                            <label class="register-field">E-commerce<input id="edit-ecommerce" type="url" maxlength="300"></label>
+                            <label class="register-field register-wide">Dias e horários de atendimento<input id="edit-opening-hours" maxlength="500"></label>
+                            <label class="register-field register-wide">URL da logo ou fachada<input id="edit-logo-url" type="url" maxlength="300"></label>
+                        </div>
+                        <button type="submit" class="register-submit">Salvar dados</button>
+                    </form>
+                </div>
+            </section>
+
+            <section id="screen-identificacao" class="screen internal-screen">
+                <div class="internal-wrap">
+                    <p class="coupons-eyebrow">Associado EuQuero</p><h2>Identificação</h2>
+                    <article id="identification-card" class="identification-card">Carregando identificação...</article>
+                </div>
+            </section>
+
+            <section id="screen-economias" class="screen internal-screen">
+                <div class="internal-wrap">
+                    <p class="coupons-eyebrow">Benefícios utilizados</p><h2>Economias</h2>
+                    <p class="coupons-intro">Estimativa calculada apenas nos cupons resgatados com preço numérico comparável ao preço de Visitante.</p>
+                    <div id="economies-summary" class="coupons-summary"></div>
+                    <div id="economies-list" class="coupons-list"></div>
+                </div>
+            </section>
+
+            <section id="screen-fale-conosco" class="screen internal-screen">
+                <div class="internal-wrap">
+                    <p class="coupons-eyebrow">Atendimento</p><h2>Fale conosco</h2>
+                    <form class="ad-form" onsubmit="enviarContato(event)">
+                        <div id="contact-error" class="register-error hidden" role="alert"></div>
+                        <div class="register-grid">
+                            <label class="register-field">Nome<input id="contact-name" required maxlength="100"></label>
+                            <label class="register-field">E-mail<input id="contact-email" type="email" required maxlength="160"></label>
+                            <label class="register-field register-wide">Assunto<input id="contact-subject" required maxlength="120"></label>
+                            <label class="register-field register-wide">Mensagem<textarea id="contact-message" required maxlength="2000" rows="5"></textarea></label>
+                        </div>
+                        <button type="submit" class="register-submit">Enviar mensagem</button>
+                    </form>
+                </div>
+            </section>
+
+            <section id="screen-a-empresa" class="screen internal-screen">
+                <div class="internal-wrap company-page">
+                    <p class="coupons-eyebrow">Institucional</p><h2>A empresa</h2>
+                    <article class="subscription-current">
+                        <h3>EuQuero Vantagens</h3>
+                        <p>Uma plataforma para encontrar promoções, anunciar produtos e serviços e fazer renda extra por indicações, conforme as regras de cada plano.</p>
+                        <p>Visitantes conhecem as ofertas. Associados Free e VIP resgatam cupons com condições próprias. Anunciantes Master publicam promoções e validam os vouchers apresentados pelos clientes.</p>
+                        <p><strong>Transparência:</strong> nesta versão, pagamento e saque ainda são simulados. Nenhuma cobrança ou transferência real é feita pela aplicação.</p>
+                        <button type="button" class="ads-new-button" onclick="navegar('como-usar')">Conhecer os planos</button>
+                    </article>
                 </div>
             </section>
 

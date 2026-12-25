@@ -562,6 +562,120 @@ async function cancelarAssinatura() {
     }
 }
 
+function preencherEditarDados() {
+    if (!usuarioLogado) return;
+    const profile = usuarioLogado.profile || {};
+    const business = usuarioLogado.businessProfile || {};
+    const set = (id, value) => { document.getElementById(id).value = value ?? ''; };
+    set('edit-name', usuarioLogado.name);
+    set('edit-birth-date', profile.birth_date || business.birth_date);
+    set('edit-email', profile.email || business.email);
+    set('edit-postal-code', profile.postal_code || business.postal_code);
+    set('edit-address', profile.address || business.address);
+    set('edit-neighborhood', profile.neighborhood || business.neighborhood);
+    set('edit-city', profile.city || business.city);
+    set('edit-state', profile.state || business.state);
+    set('edit-whatsapp', profile.whatsapp || business.phone);
+    set('edit-instagram', profile.instagram || business.instagram);
+    set('edit-facebook', profile.facebook || business.facebook);
+    set('edit-website', business.website);
+    set('edit-ecommerce', business.ecommerce);
+    set('edit-opening-hours', business.opening_hours);
+    set('edit-logo-url', business.logo_url);
+}
+
+async function salvarDados(event) {
+    event.preventDefault();
+    const value = id => document.getElementById(id).value;
+    const error = document.getElementById('edit-profile-error');
+    try {
+        const data = await api('/api/profile', {
+            method: 'PUT',
+            body: JSON.stringify({
+                name: value('edit-name'),
+                profile: {
+                    birthDate: value('edit-birth-date'), email: value('edit-email'),
+                    postalCode: value('edit-postal-code'), address: value('edit-address'),
+                    neighborhood: value('edit-neighborhood'), city: value('edit-city'),
+                    state: value('edit-state'), whatsapp: value('edit-whatsapp'),
+                    instagram: value('edit-instagram'), facebook: value('edit-facebook')
+                },
+                business: {
+                    phone: value('edit-whatsapp'), email: value('edit-email'),
+                    instagram: value('edit-instagram'), facebook: value('edit-facebook'),
+                    website: value('edit-website'), ecommerce: value('edit-ecommerce'),
+                    openingHours: value('edit-opening-hours'), logoUrl: value('edit-logo-url')
+                }
+            })
+        });
+        aplicarResumo(data.dashboard);
+        error.classList.add('hidden');
+        mostrarMsgCustomizada('Dados atualizados', 'Suas informações foram salvas.', 'ph-check-circle');
+    } catch (err) {
+        error.textContent = err.message;
+        error.classList.remove('hidden');
+    }
+}
+
+async function carregarIdentificacao() {
+    const card = document.getElementById('identification-card');
+    if (!card) return;
+    try {
+        const { identification } = await api('/api/identification');
+        const status = { active: 'Ativa', pending_payment: 'Pendente de pagamento', cancelled: 'Cancelada', refunded: 'Reembolsada' }[identification.status] || identification.status;
+        card.innerHTML = `
+            <div class="identification-logo">Eu<span>Q</span>uero <small>Vantagens</small></div>
+            <span class="coupon-status">${escaparHTML(status)}</span>
+            <h3>${escaparHTML(identification.name)}</h3>
+            <p>Plano ${escaparHTML(identification.plan)} · código ${escaparHTML(identification.memberCode)}</p>
+            <p>Documento ${escaparHTML(formatarDocumento(identification.document, identification.document.length > 11 ? 'pj' : 'pf'))}</p>
+            <strong>${identification.validUntil ? 'Validade ' + formatarDataCurta(identification.validUntil) : 'Sem data de vencimento'}</strong>`;
+    } catch (error) {
+        card.textContent = error.message;
+    }
+}
+
+async function carregarEconomias() {
+    const summary = document.getElementById('economies-summary');
+    const list = document.getElementById('economies-list');
+    if (!summary || !list) return;
+    try {
+        const data = await api('/api/economies');
+        summary.innerHTML = [
+            ['Cupons resgatados', data.redeemedCount],
+            ['Com preço comparável', data.pricedCount],
+            ['Economia estimada', formatarMoeda(data.totalSavingsCents)]
+        ].map(([label, value]) => `<article><strong>${value}</strong><span>${label}</span></article>`).join('');
+        list.innerHTML = data.items.length ? data.items.map(item => `
+            <article class="coupon-card is-redeemed">
+                <div><span class="coupon-status">Resgatado</span><h3>${escaparHTML(item.offerName)}</h3>
+                <p>Visitante ${escaparHTML(item.visitorPrice)} · seu plano ${escaparHTML(item.priceLabel)}</p>
+                <small>${formatarDataCurta(item.redeemedAt)} · código ${escaparHTML(item.code)}</small></div>
+                <strong class="coupon-code">${item.savingsCents === null ? 'Consulte' : formatarMoeda(item.savingsCents)}</strong>
+            </article>`).join('') : '<div class="coupons-empty">Nenhum cupom resgatado ainda. Suas economias aparecem aqui depois da validação pelo anunciante.</div>';
+    } catch (error) {
+        list.innerHTML = `<div class="coupons-empty">${escaparHTML(error.message)}</div>`;
+    }
+}
+
+async function enviarContato(event) {
+    event.preventDefault();
+    const value = id => document.getElementById(id).value;
+    const error = document.getElementById('contact-error');
+    try {
+        const data = await api('/api/support', {
+            method: 'POST',
+            body: JSON.stringify({ name: value('contact-name'), email: value('contact-email'), subject: value('contact-subject'), message: value('contact-message') })
+        });
+        event.target.reset();
+        error.classList.add('hidden');
+        mostrarMsgCustomizada('Mensagem enviada', `Recebemos sua mensagem. Protocolo ${data.protocol}.`, 'ph-check-circle');
+    } catch (err) {
+        error.textContent = err.message;
+        error.classList.remove('hidden');
+    }
+}
+
 async function executarAcaoEmpresa(action) {
     if (action === 'profile') {
         navegar('perfil');

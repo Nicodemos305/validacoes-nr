@@ -279,6 +279,8 @@ Status em 25/12/2026: implementada com checkout simulado aprovado por Felipe, es
 
 ## Fase 6 — Menu, áreas internas e acabamento
 
+Status em 25/12/2026: implementada nesta etapa, com menu do layout ligado a telas reais, editar dados, identificação, economias por cupons resgatados, rendimentos/DNA reaproveitados, Fale conosco com protocolo e página A empresa.
+
 ### Menu do layout
 
 - Como usar

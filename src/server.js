@@ -160,6 +160,15 @@ db.exec(`
     refunded_at TEXT,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
+  CREATE TABLE IF NOT EXISTS support_messages (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id),
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
   CREATE TABLE IF NOT EXISTS terms_acceptances (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1058,11 +1067,114 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true, duplicate: result.duplicate, payment: result.payment });
   }
 
+  if (req.method === 'POST' && route === '/api/support') {
+    const maybeUser = currentUser(req);
+    const name = requiredText(data.name, 'seu nome', 100);
+    const email = validEmail(data.email, true);
+    const subject = requiredText(data.subject, 'o assunto', 120);
+    const message = requiredText(data.message, 'a mensagem', 2000);
+    const result = db.prepare(`
+      INSERT INTO support_messages(user_id, name, email, subject, message) VALUES (?, ?, ?, ?, ?)
+    `).run(maybeUser?.id || null, name, email, subject, message);
+    return sendJson(res, 201, { ok: true, protocol: `EQ-${String(result.lastInsertRowid).padStart(6, '0')}` });
+  }
+
   const user = currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Faça login para continuar.' });
 
   if (req.method === 'GET' && route === '/api/dashboard') {
     return sendJson(res, 200, { dashboard: dashboard(user) });
+  }
+
+  if (req.method === 'PUT' && route === '/api/profile') {
+    const name = requiredText(data.name, 'seu nome', 120);
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name, user.id);
+      if (user.type === 'pf') {
+        const profile = data.profile && typeof data.profile === 'object' ? data.profile : {};
+        const birthDate = validBirthDate(profile.birthDate);
+        if (!birthDate) throw new HttpError(400, 'Informe uma data de nascimento válida.');
+        const postalCode = String(profile.postalCode || '').replace(/\D/g, '');
+        if (postalCode.length !== 8) throw new HttpError(400, 'Informe um CEP válido com 8 dígitos.');
+        const state = cleanText(profile.state, 2).toUpperCase();
+        if (!/^[A-Z]{2}$/.test(state)) throw new HttpError(400, 'Informe a UF com 2 letras.');
+        const whatsapp = String(profile.whatsapp || '').replace(/\D/g, '');
+        if (![10, 11].includes(whatsapp.length)) throw new HttpError(400, 'Informe um WhatsApp válido com DDD.');
+        db.prepare(`
+          INSERT INTO user_profiles(user_id, birth_date, email, postal_code, address, neighborhood, city, state, country, whatsapp, instagram, facebook)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(user_id) DO UPDATE SET birth_date = excluded.birth_date, email = excluded.email,
+            postal_code = excluded.postal_code, address = excluded.address, neighborhood = excluded.neighborhood,
+            city = excluded.city, state = excluded.state, country = excluded.country, whatsapp = excluded.whatsapp,
+            instagram = excluded.instagram, facebook = excluded.facebook
+        `).run(user.id, birthDate, validEmail(profile.email), postalCode,
+          requiredText(profile.address, 'seu endereço', 200), requiredText(profile.neighborhood, 'seu bairro', 100),
+          requiredText(profile.city, 'sua cidade', 100), state, optionalText(profile.country, 60) || 'Brasil',
+          whatsapp, optionalText(profile.instagram, 80), optionalText(profile.facebook, 120));
+      } else {
+        const business = data.business && typeof data.business === 'object' ? data.business : {};
+        const existing = db.prepare('SELECT * FROM business_profiles WHERE user_id = ?').get(user.id);
+        const phone = String(business.phone || existing?.phone || '').replace(/\D/g, '');
+        if (![10, 11].includes(phone.length)) throw new HttpError(400, 'Informe um telefone válido com DDD.');
+        if (existing) {
+          db.prepare(`
+            UPDATE business_profiles SET trade_name = ?, phone = ?, email = ?, instagram = ?, facebook = ?,
+              website = ?, ecommerce = ?, opening_hours = ?, logo_url = ? WHERE user_id = ?
+          `).run(name, phone, validEmail(business.email || existing.email, true),
+            optionalText(business.instagram, 80), optionalText(business.facebook, 120),
+            validUrl(business.website, 'o site'), validUrl(business.ecommerce, 'o e-commerce'),
+            optionalText(business.openingHours, 500), validUrl(business.logoUrl, 'a logo ou fachada'), user.id);
+        }
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+    const freshUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    return sendJson(res, 200, { dashboard: dashboard(freshUser) });
+  }
+
+  if (req.method === 'GET' && route === '/api/identification') {
+    const subscription = subscriptionFor(user.id);
+    return sendJson(res, 200, {
+      identification: {
+        memberCode: `EQ-${String(user.id).padStart(6, '0')}`,
+        name: user.name,
+        document: user.document,
+        plan: subscription?.planName || 'Free',
+        status: subscription?.status || 'active',
+        validUntil: subscription?.currentPeriodEnd || null
+      }
+    });
+  }
+
+  if (req.method === 'GET' && route === '/api/economies') {
+    if (user.type !== 'pf') throw new HttpError(403, 'Economias está disponível para contas de clientes.');
+    refreshExpiredCoupons();
+    const rows = db.prepare(`
+      SELECT c.*, o.name AS offer_name, o.neighborhood, o.price_visitor
+      FROM coupons c JOIN offers o ON o.id = c.offer_id
+      WHERE c.user_id = ? AND c.status = 'redeemed' ORDER BY c.redeemed_at DESC, c.id DESC
+    `).all(user.id);
+    const parseMoney = value => {
+      const text = String(value || '').trim();
+      if (!/^\d{1,3}(?:\.\d{3})*,\d{2}$|^\d+,\d{2}$/.test(text)) return null;
+      return Math.round(Number(text.replace(/\./g, '').replace(',', '.')) * 100);
+    };
+    let totalSavingsCents = 0;
+    let pricedCount = 0;
+    const items = rows.map(row => {
+      const visitorCents = parseMoney(row.price_visitor);
+      const paidCents = parseMoney(row.price_label);
+      const savingsCents = visitorCents !== null && paidCents !== null ? Math.max(0, visitorCents - paidCents) : null;
+      if (savingsCents !== null) { totalSavingsCents += savingsCents; pricedCount += 1; }
+      return {
+        ...couponView(row), visitorPrice: row.price_visitor, savingsCents
+      };
+    });
+    return sendJson(res, 200, { items, redeemedCount: rows.length, pricedCount, totalSavingsCents });
   }
 
   if (req.method === 'GET' && route === '/api/payments') {
