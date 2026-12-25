@@ -200,15 +200,59 @@ async function realizarCadastro(event) {
     if (button.disabled) return;
     button.disabled = true;
     button.textContent = 'CRIANDO CONTA...';
+    const value = id => document.getElementById(id)?.value || '';
+    const plan = value('register-plan');
 
     try {
         const data = await api('/api/register', {
             method: 'POST',
             body: JSON.stringify({
-                name: document.getElementById('register-name').value,
-                document: document.getElementById('register-doc').value,
-                password: document.getElementById('register-pass').value,
-                type: document.getElementById('register-type').value
+                plan,
+                name: value('register-name'),
+                document: value('register-doc'),
+                password: value('register-pass'),
+                passwordConfirmation: value('register-pass-confirmation'),
+                acceptedManual: document.getElementById('register-accepted-manual').checked,
+                acceptedContract: document.getElementById('register-accepted-contract').checked,
+                profile: {
+                    birthDate: value('register-birth-date'),
+                    email: value('register-email'),
+                    postalCode: value('register-postal-code'),
+                    address: value('register-address'),
+                    neighborhood: value('register-neighborhood'),
+                    city: value('register-city'),
+                    state: value('register-state'),
+                    whatsapp: value('register-whatsapp'),
+                    instagram: value('register-instagram'),
+                    facebook: value('register-facebook')
+                },
+                business: {
+                    subtype: value('register-business-subtype'),
+                    responsibleName: value('register-responsible-name'),
+                    responsibleDocument: value('register-responsible-doc'),
+                    birthDate: value('register-responsible-birth-date'),
+                    professionalCouncil: value('register-professional-council'),
+                    professionalNumber: value('register-professional-number'),
+                    businessDocument: value('register-business-doc'),
+                    legalName: value('register-legal-name'),
+                    tradeName: value('register-trade-name'),
+                    permitNumber: value('register-permit-number'),
+                    postalCode: value('register-business-postal-code'),
+                    address: value('register-business-address'),
+                    complement: value('register-business-complement'),
+                    neighborhood: value('register-business-neighborhood'),
+                    city: value('register-business-city'),
+                    state: value('register-business-state'),
+                    country: value('register-business-country'),
+                    phone: value('register-business-phone'),
+                    email: value('register-business-email'),
+                    instagram: value('register-business-instagram'),
+                    facebook: value('register-business-facebook'),
+                    website: value('register-business-website'),
+                    ecommerce: value('register-business-ecommerce'),
+                    openingHours: value('register-opening-hours'),
+                    logoUrl: value('register-logo-url')
+                }
             })
         });
         versaoSessao += 1;
@@ -217,7 +261,14 @@ async function realizarCadastro(event) {
         if (usuarioLogado.type === 'pf') await tentarCarregarOfertas();
         else renderizarMenuPJ();
         navegarAposAutenticacao();
-        mostrarMsgCustomizada('Conta criada', 'Seu cadastro foi concluído. Boas-vindas ao EuQuero Vantagens!', 'ph-check-circle');
+        const pending = usuarioLogado.subscriptionStatus === 'pending_payment';
+        mostrarMsgCustomizada(
+            pending ? 'Cadastro criado' : 'Conta criada',
+            pending
+                ? `Seu plano ${usuarioLogado.planName} ficou pendente de pagamento. Nenhuma cobrança foi feita nesta etapa.`
+                : 'Seu cadastro Free foi concluído. Boas-vindas ao EuQuero Vantagens!',
+            'ph-check-circle'
+        );
     } catch (err) {
         error.replaceChildren(document.createTextNode(err.message));
         if (/já possui cadastro/i.test(err.message)) {
@@ -229,9 +280,10 @@ async function realizarCadastro(event) {
             error.append(' ', enterButton);
         }
         error.classList.remove('hidden');
+        error.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } finally {
         button.disabled = false;
-        button.textContent = 'CRIAR CONTA';
+        button.textContent = 'Concluir cadastro';
     }
 }
 

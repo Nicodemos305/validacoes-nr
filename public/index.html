@@ -152,19 +152,88 @@
                 </div>
             </section>
 
-            <section id="screen-cadastro" class="screen bg-gradient-to-b from-eqRed to-eqDarkRed pt-8 pb-10 overflow-y-auto">
-                <div class="max-w-md mx-auto px-6 w-full text-white">
-                    <button onclick="navegarHome()" class="text-sm text-white/80 mb-6 flex items-center"><i class="ph ph-arrow-left mr-2"></i>Voltar às ofertas</button>
-                    <h1 class="font-display text-3xl font-bold">Crie sua conta</h1><p class="text-white/75 text-sm mt-2 mb-6">Cadastre-se para aproveitar vantagens e acompanhar sua conta.</p>
-                    <form id="register-form" class="flex flex-col gap-3" onsubmit="realizarCadastro(event)">
-                        <div id="register-error-msg" role="alert" class="hidden rounded-xl bg-red-500/80 p-3 text-sm font-semibold"></div>
-                        <label class="text-xs font-bold text-white/80">Tipo de cadastro<select id="register-type" onchange="atualizarTipoCadastro()" class="mt-1 w-full rounded-xl bg-white px-4 py-3 text-gray-800"><option value="pf">Pessoa física (CPF)</option><option value="pj">Empresa (CNPJ)</option></select></label>
-                        <div class="input-floating"><input id="register-name" type="text" placeholder=" " required minlength="2" maxlength="100" autocomplete="name" oninput="document.getElementById('register-error-msg').classList.add('hidden')"><label for="register-name">Nome completo / Empresa</label></div>
-                        <div class="input-floating"><input id="register-doc" type="text" placeholder=" " required inputmode="numeric" autocomplete="off" maxlength="18" oninput="formatarDocCadastro(this)"><label id="register-doc-label" for="register-doc">CPF</label></div>
-                        <div class="input-floating"><input id="register-pass" type="password" placeholder=" " required minlength="6" maxlength="128" autocomplete="new-password" oninput="document.getElementById('register-error-msg').classList.add('hidden')"><label for="register-pass">Senha (mínimo 6 caracteres)</label></div>
-                        <button class="w-full mt-3 bg-gradient-to-r from-eqOrange to-eqLightOrange text-white font-bold py-4 rounded-xl shadow-lg" type="submit">CRIAR CONTA</button>
+            <section id="screen-cadastro" class="screen register-screen">
+                <div class="register-wrap">
+                    <button type="button" onclick="navegarHome()" class="register-back"><i class="ph ph-arrow-left"></i> Voltar às ofertas</button>
+                    <div class="register-heading">
+                        <p>Bem-vindo(a) ao EuQuero Vantagens</p>
+                        <h1 id="register-title">Cadastro Free</h1>
+                        <span id="register-subtitle">Preencha seus dados para aproveitar as vantagens.</span>
+                    </div>
+                    <form id="register-form" class="register-form" onsubmit="realizarCadastro(event)">
+                        <div id="register-error-msg" role="alert" class="hidden register-error"></div>
+
+                        <label class="register-field">Plano
+                            <select id="register-plan" onchange="atualizarTipoCadastro()">
+                                <option value="free">Free · gratuito</option>
+                                <option value="vip">VIP · R$ 29,99/mês</option>
+                                <option value="master">Master anunciante · R$ 149,99/mês</option>
+                            </select>
+                        </label>
+
+                        <div id="register-customer-fields" class="register-grid">
+                            <label class="register-field register-wide">Nome completo por extenso<input id="register-name" type="text" required minlength="2" maxlength="100" autocomplete="name"></label>
+                            <label class="register-field">CPF<input id="register-doc" type="text" required inputmode="numeric" autocomplete="off" maxlength="14" oninput="formatarDocCadastro(this)"></label>
+                            <label class="register-field">Data de nascimento<input id="register-birth-date" type="date" required></label>
+                            <label class="register-field">E-mail<input id="register-email" type="email" maxlength="160" autocomplete="email"></label>
+                            <label class="register-field">CEP<input id="register-postal-code" type="text" required inputmode="numeric" maxlength="9" autocomplete="postal-code"></label>
+                            <label class="register-field register-wide">Endereço<input id="register-address" type="text" required maxlength="200" autocomplete="street-address"></label>
+                            <label class="register-field">Bairro<input id="register-neighborhood" type="text" required maxlength="100"></label>
+                            <label class="register-field">Cidade<input id="register-city" type="text" required maxlength="100" autocomplete="address-level2"></label>
+                            <label class="register-field">Estado (UF)<input id="register-state" type="text" required maxlength="2" autocomplete="address-level1"></label>
+                            <label class="register-field">WhatsApp<input id="register-whatsapp" type="tel" required maxlength="16" autocomplete="tel"></label>
+                            <label class="register-field">Instagram<input id="register-instagram" type="text" maxlength="80" placeholder="@seuusuario"></label>
+                            <label class="register-field">Facebook<input id="register-facebook" type="text" maxlength="120"></label>
+                        </div>
+
+                        <div id="register-master-fields" class="register-grid hidden">
+                            <label class="register-field register-wide">Tipo de anunciante
+                                <select id="register-business-subtype" onchange="atualizarTipoCadastro()">
+                                    <option value="autonomous">Autônomo sem MEI ou CEI · CRO, CRM, OAB e outros</option>
+                                    <option value="company">Empresa · CNPJ, CEI ou MEI</option>
+                                </select>
+                            </label>
+                            <label class="register-field register-wide">Nome do responsável<input id="register-responsible-name" type="text" maxlength="100" autocomplete="name"></label>
+                            <label class="register-field">CPF do responsável<input id="register-responsible-doc" type="text" inputmode="numeric" maxlength="14"></label>
+                            <label class="register-field">Data de nascimento<input id="register-responsible-birth-date" type="date"></label>
+                            <label class="register-field">Órgão de classe<input id="register-professional-council" type="text" maxlength="40" placeholder="CRO, CRM, OAB..."></label>
+                            <label class="register-field">Número profissional<input id="register-professional-number" type="text" maxlength="60"></label>
+                            <label class="register-field" id="register-business-doc-wrap">CNPJ, CEI ou MEI<input id="register-business-doc" type="text" inputmode="numeric" maxlength="18"></label>
+                            <label class="register-field" id="register-legal-name-wrap">Razão social<input id="register-legal-name" type="text" maxlength="160" autocomplete="organization"></label>
+                            <label class="register-field register-wide">Nome fantasia<input id="register-trade-name" type="text" maxlength="160"></label>
+                            <label class="register-field">Número do alvará<input id="register-permit-number" type="text" maxlength="60"></label>
+                            <label class="register-field">CEP<input id="register-business-postal-code" type="text" inputmode="numeric" maxlength="9" autocomplete="postal-code"></label>
+                            <label class="register-field register-wide">Endereço<input id="register-business-address" type="text" maxlength="200" autocomplete="street-address"></label>
+                            <label class="register-field">Complemento<input id="register-business-complement" type="text" maxlength="120"></label>
+                            <label class="register-field">Bairro<input id="register-business-neighborhood" type="text" maxlength="100"></label>
+                            <label class="register-field">Cidade<input id="register-business-city" type="text" maxlength="100" autocomplete="address-level2"></label>
+                            <label class="register-field">Estado (UF)<input id="register-business-state" type="text" maxlength="2" autocomplete="address-level1"></label>
+                            <label class="register-field">País<input id="register-business-country" type="text" maxlength="60" value="Brasil"></label>
+                            <label class="register-field">Telefone<input id="register-business-phone" type="tel" maxlength="16" autocomplete="tel"></label>
+                            <label class="register-field">E-mail<input id="register-business-email" type="email" maxlength="160" autocomplete="email"></label>
+                            <label class="register-field">Instagram<input id="register-business-instagram" type="text" maxlength="80" placeholder="@empresa"></label>
+                            <label class="register-field">Facebook<input id="register-business-facebook" type="text" maxlength="120"></label>
+                            <label class="register-field">Site<input id="register-business-website" type="url" maxlength="300" placeholder="https://"></label>
+                            <label class="register-field">E-commerce<input id="register-business-ecommerce" type="url" maxlength="300" placeholder="https://"></label>
+                            <label class="register-field register-wide">Dias e horários de atendimento<textarea id="register-opening-hours" maxlength="500" rows="3" placeholder="Segunda a sexta, 08:00 às 18:00"></textarea></label>
+                            <label class="register-field register-wide">URL da logo ou foto da fachada<input id="register-logo-url" type="url" maxlength="300" placeholder="https://"></label>
+                        </div>
+
+                        <div class="register-grid">
+                            <label class="register-field">Crie uma senha forte<input id="register-pass" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+                            <label class="register-field">Repita a senha criada<input id="register-pass-confirmation" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+                        </div>
+
+                        <div class="register-terms">
+                            <label><input id="register-accepted-manual" type="checkbox" required> Manual de Normas, li e concordo.</label>
+                            <label><input id="register-accepted-contract" type="checkbox" required> Contrato, li e concordo.</label>
+                            <small>Os textos oficiais e suas versões serão ligados a estes aceites antes da publicação.</small>
+                        </div>
+
+                        <p id="register-payment-note" class="register-payment-note hidden"></p>
+                        <button class="register-submit" type="submit">Concluir cadastro</button>
                     </form>
-                    <p class="text-center text-sm text-white/75 mt-5">Já tem cadastro? <button onclick="navegar('login')" class="font-bold text-eqYellow">Entrar</button></p>
+                    <p class="register-login-link">Já tem cadastro? <button type="button" onclick="navegar('login')">Entrar</button></p>
                 </div>
             </section>
 
@@ -174,8 +243,8 @@
                         <p class="brand-eyebrow">EuQuero Vantagens</p>
                         <h1>Encontre as melhores promoções, anuncie seus produtos e faça renda extra!</h1>
                         <div class="brand-hero-actions">
-                            <button type="button" onclick="navegar('cadastro')">Torne-se um cliente</button>
-                            <button type="button" onclick="prepararCadastroAnunciante()">Torne-se um anunciante</button>
+                            <button type="button" onclick="prepararCadastro('free')">Torne-se um cliente</button>
+                            <button type="button" onclick="prepararCadastro('master')">Torne-se um anunciante</button>
                         </div>
                         <button type="button" class="brand-how-link" onclick="navegar('como-usar')">Descubra nossos planos de vantagens <i class="ph ph-arrow-right"></i></button>
                     </div>
@@ -255,6 +324,8 @@
                     <h3 class="font-bold text-gray-800 mb-4">Dados da conta</h3>
                     <div class="profile-row"><span>CPF / CNPJ</span><strong id="perfil-documento">—</strong></div>
                     <div class="profile-row"><span>Tipo de conta</span><strong id="perfil-conta">—</strong></div>
+                    <div class="profile-row"><span>Plano</span><strong id="perfil-plano">—</strong></div>
+                    <div class="profile-row"><span>Status da assinatura</span><strong id="perfil-assinatura">—</strong></div>
                     <div class="profile-row"><span>Banco para recebimento</span><strong id="perfil-banco">—</strong></div>
                     <p class="text-[11px] text-gray-400 mt-4 leading-relaxed">A edição de dados ainda não está disponível nesta versão.</p>
                 </div>
@@ -463,21 +534,21 @@
                             <h3><i class="ph ph-lock-open"></i> Free</h3>
                             <p>Para associar-se como Free, basta fazer o cadastro, escolher o produto e já fazer seu voucher de descontos 2x.</p>
                             <p>Associe-se como VIP pagando apenas R$ 29,99 por mês e tenha descontos 4x.</p>
-                            <button type="button" onclick="navegar('cadastro')">Cadastro Free</button>
+                            <button type="button" onclick="prepararCadastro('free')">Cadastro Free</button>
                         </article>
                         <article class="plan-card plan-featured">
                             <h3><i class="ph ph-crown"></i> VIP</h3>
                             <p class="plan-price">R$ 29,99 <span>por mês</span></p>
                             <p>Associe-se pagando apenas R$ 29,99 por mês e tenha descontos 4x.</p>
                             <p>Como associado VIP, você recebe bônus por indicações VIPs e Masters, recorrente, todo mês que eles pagarem.</p>
-                            <button type="button" onclick="navegar('cadastro')">Cadastro VIP</button>
+                            <button type="button" onclick="prepararCadastro('vip')">Cadastro VIP</button>
                         </article>
                         <article class="plan-card">
                             <h3><i class="ph ph-diamond"></i> Master</h3>
                             <p class="plan-price">R$ 149,99 <span>por mês</span></p>
                             <p>Associe-se pagando apenas R$ 149,99 por mês e anuncie seus produtos e serviços.</p>
                             <p>Como associado Master, você recebe bônus por indicações VIPs e Masters, recorrente, todo mês que eles pagarem.</p>
-                            <button type="button" onclick="prepararCadastroAnunciante()">Cadastro Master</button>
+                            <button type="button" onclick="prepararCadastro('master')">Cadastro Master</button>
                         </article>
                     </div>
                     <p class="plans-note">Os cadastros completos e o pagamento das assinaturas entram nas próximas fases do plano. Nesta etapa, os botões levam ao cadastro atual da POC.</p>

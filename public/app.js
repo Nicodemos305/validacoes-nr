@@ -23,7 +23,7 @@ let ofertasDB = [];
             if (menuOpen) {
                 // Atualiza dados no menu
                 document.getElementById('sidebar-user-name').innerText = usuarioLogado.name;
-                document.getElementById('sidebar-user-type').innerText = usuarioLogado.type === 'pf' ? 'Conta Cliente' : 'Conta Master anunciante';
+                document.getElementById('sidebar-user-type').innerText = `Plano ${usuarioLogado.planName || (usuarioLogado.type === 'pj' ? 'Master' : 'Free')}${usuarioLogado.subscriptionStatus === 'pending_payment' ? ' · pagamento pendente' : ''}`;
                 sidebar.removeAttribute('inert');
                 sidebar.setAttribute('aria-hidden', 'false');
                 overlay.classList.remove('hidden');
@@ -218,15 +218,47 @@ let ofertasDB = [];
         }
 
         function atualizarTipoCadastro() {
-            const type=document.getElementById('register-type').value;
-            document.getElementById('register-doc-label').textContent=type==='pj'?'CNPJ':'CPF';
-            const input=document.getElementById('register-doc'); input.value='';
-            document.getElementById('register-error-msg').classList.add('hidden');
+            const plan = document.getElementById('register-plan')?.value || 'free';
+            const subtype = document.getElementById('register-business-subtype')?.value || 'autonomous';
+            const isMaster = plan === 'master';
+            const isCompany = isMaster && subtype === 'company';
+            document.getElementById('register-customer-fields')?.classList.toggle('hidden', isMaster);
+            document.getElementById('register-master-fields')?.classList.toggle('hidden', !isMaster);
+            document.getElementById('register-business-doc-wrap')?.classList.toggle('hidden', !isCompany);
+            document.getElementById('register-legal-name-wrap')?.classList.toggle('hidden', !isCompany);
+            const titles = {
+                free: ['Cadastro Free', 'Preencha seus dados para aproveitar as vantagens.'],
+                vip: ['Cadastro VIP', 'Assinatura de R$ 29,99 por mês. O pagamento entra na próxima fase; o cadastro fica pendente até a confirmação.'],
+                master: ['Cadastro Master anunciante', 'Assinatura de R$ 149,99 por mês. O pagamento entra na próxima fase; o cadastro fica pendente até a confirmação.']
+            };
+            document.getElementById('register-title').textContent = titles[plan][0];
+            document.getElementById('register-subtitle').textContent = titles[plan][1];
+            const note = document.getElementById('register-payment-note');
+            note.textContent = plan === 'free' ? '' : 'Ao concluir, sua conta será criada com assinatura pendente de pagamento. Nenhuma cobrança será feita nesta etapa.';
+            note.classList.toggle('hidden', plan === 'free');
+            document.getElementById('register-error-msg')?.classList.add('hidden');
+        }
+
+        function prepararCadastro(plan = 'free') {
+            navegar('cadastro');
+            setTimeout(() => {
+                const select = document.getElementById('register-plan');
+                if (select) select.value = plan;
+                atualizarTipoCadastro();
+            }, 30);
+        }
+
+        function prepararCadastroAnunciante() {
+            prepararCadastro('master');
         }
 
         function irParaLoginComCadastro() {
-            const type = document.getElementById('register-type').value;
-            const digits = document.getElementById('register-doc').value.replace(/\D/g, '');
+            const plan = document.getElementById('register-plan').value;
+            const subtype = document.getElementById('register-business-subtype').value;
+            const digits = (plan === 'master'
+                ? (subtype === 'company' ? document.getElementById('register-business-doc').value : document.getElementById('register-responsible-doc').value)
+                : document.getElementById('register-doc').value).replace(/\D/g, '');
+            const type = digits.length > 11 ? 'pj' : 'pf';
             tipoLoginAtual = type;
             document.getElementById('login-type-toggle').checked = type === 'pj';
             atualizarTipoLogin();
@@ -234,11 +266,11 @@ let ofertasDB = [];
             document.getElementById('login-pass').focus();
             navegar('login');
         }
+
         function formatarDocCadastro(input) {
-            const type=document.getElementById('register-type').value;
             document.getElementById('register-error-msg').classList.add('hidden');
-            const digits=input.value.replace(/\D/g,'').slice(0,type==='pj'?14:11);
-            input.value=formatarDocumento(digits,type);
+            const digits = input.value.replace(/\D/g, '').slice(0, 11);
+            input.value = formatarDocumento(digits, 'pf');
         }
 
         function navegarAposAutenticacao() {
@@ -429,14 +461,6 @@ let ofertasDB = [];
         const styleInject = document.createElement('style');
         styleInject.innerHTML = `@keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }`;
         document.head.appendChild(styleInject);
-
-        function prepararCadastroAnunciante() {
-            navegar('cadastro');
-            setTimeout(() => {
-                const tipo = document.getElementById('register-type');
-                if (tipo) { tipo.value = 'pj'; atualizarTipoCadastro(); }
-            }, 30);
-        }
 
         function normalizarTextoBusca(valor) {
             return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -666,8 +690,10 @@ let ofertasDB = [];
             if (!usuarioLogado) return;
             const user=usuarioLogado;
             document.getElementById('perfil-nome').textContent=user.name || 'Usuário';
-            document.getElementById('perfil-tipo').textContent=user.type==='pj'?'Conta Master anunciante':'Conta Cliente';
-            document.getElementById('perfil-conta').textContent=user.type==='pj'?'Empresa':'Cliente';
+            document.getElementById('perfil-tipo').textContent=`Plano ${user.planName || (user.type==='pj'?'Master':'Free')}`;
+            document.getElementById('perfil-conta').textContent=user.type==='pj'?'Anunciante':'Cliente';
+            document.getElementById('perfil-plano').textContent=user.planName || 'Free';
+            document.getElementById('perfil-assinatura').textContent=user.subscriptionStatus==='pending_payment'?'Pendente de pagamento':'Ativa';
             const doc=String(user.document || '').replace(/\D/g,'');
             const documentoFormatado = doc.length===14
                 ? doc.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5')

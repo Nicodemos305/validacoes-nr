@@ -56,6 +56,8 @@ Hoje, contas de pessoa física aparecem como “Cliente VIP” mesmo sem assinat
 
 ## Fase 1 — Identidade, home e planos
 
+Status em 25/12/2026: concluída no commit `a0c7b936da7180db492ceb93d11b35ef45351337`.
+
 ### Ajustes
 
 - Aplicar a paleta oficial:
@@ -94,6 +96,8 @@ Hoje, contas de pessoa física aparecem como “Cliente VIP” mesmo sem assinat
 - O filtro de distância só é apresentado como funcional se realmente filtrar.
 
 ## Fase 2 — Modelo de planos e cadastros
+
+Status em 25/12/2026: implementada nesta etapa, com planos e assinaturas no SQLite, cadastros Free/VIP/Master, aceites versionados e VIP/Master pendentes de pagamento.
 
 ### Modelo de dados
 

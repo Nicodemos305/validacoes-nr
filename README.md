@@ -1,6 +1,6 @@
 # EuQuero Vantagens — POC
 
-Aplicação separada em frontend estático (HTML, CSS e JavaScript sem framework) e API Node.js com SQLite. A Fase 1 do plano de ajustes aplica a identidade roxa e laranja dos layouts, home com busca e distância, categorias, planos e rodapé institucional. O CSS de utilitários compilado fica em `public/styles.css` e os ajustes do produto em `public/site.css`.
+Aplicação separada em frontend estático (HTML, CSS e JavaScript sem framework) e API Node.js com SQLite. As Fases 1 e 2 do plano de ajustes aplicam a identidade roxa e laranja dos layouts, home com busca e distância, categorias, planos, rodapé institucional e cadastros completos por plano. O CSS de utilitários compilado fica em `public/styles.css` e os ajustes do produto em `public/site.css`.
 
 ## Executar localmente
 
@@ -30,6 +30,7 @@ Os dados são semeados uma vez e permanecem no SQLite. Use um banco limpo para r
 
 ## API disponível
 
+- `GET /api/plans`
 - `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`
 - `GET /api/offers?category=todos|gastronomia|saude|educacao|imoveis|fitness|casa|auto|pet|turismo|mercado|servicos|beleza`
 - `GET /api/dashboard`
@@ -38,7 +39,7 @@ Os dados são semeados uma vez e permanecem no SQLite. Use um banco limpo para r
 - `POST /api/transfers` (valida senha e saldo liberado e registra uma solicitação simulada em transação SQLite; não movimenta dinheiro)
 - `GET /api/business/summary`, `POST /api/business/action`
 
-A sessão é mantida por cookie `HttpOnly`, `SameSite=Strict`, com token aleatório armazenado em hash no banco. Senhas usam scrypt e salt aleatório por conta; contas criadas por versões anteriores têm o hash atualizado no próximo login. O cadastro valida os dígitos verificadores de CPF e CNPJ.
+A sessão é mantida por cookie `HttpOnly`, `SameSite=Strict`, com token aleatório armazenado em hash no banco. Senhas usam scrypt e salt aleatório por conta; contas criadas por versões anteriores têm o hash atualizado no próximo login. O cadastro separa Visitante, Free, VIP e Master; valida CPF/CNPJ, dados de contato e endereço, senha repetida e aceite do Manual de Normas e do contrato. Free nasce ativo. VIP e Master nascem com assinatura `pending_payment`, sem cobrança, até a integração de pagamento da Fase 5.
 
 As ações de cupom e de saque são demonstrações locais. O registro de um código de cupom não consulta um sistema externo, e a carteira não se conecta a bancos. A conta de demonstração com saque liberado já inclui quatro registros fictícios no extrato; os valores foram descontados do saldo inicial apenas uma vez.
 

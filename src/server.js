@@ -69,6 +69,75 @@ db.exec(`
     details TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
+  CREATE TABLE IF NOT EXISTS plans (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    price_cents INTEGER NOT NULL DEFAULT 0,
+    discount_multiplier INTEGER NOT NULL DEFAULT 1,
+    description TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS subscriptions (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id TEXT NOT NULL REFERENCES plans(id),
+    status TEXT NOT NULL,
+    started_at TEXT,
+    current_period_end TEXT,
+    payment_reference TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, plan_id)
+  );
+  CREATE TABLE IF NOT EXISTS user_profiles (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    birth_date TEXT,
+    email TEXT,
+    postal_code TEXT,
+    address TEXT,
+    neighborhood TEXT,
+    city TEXT,
+    state TEXT,
+    country TEXT NOT NULL DEFAULT 'Brasil',
+    whatsapp TEXT,
+    instagram TEXT,
+    facebook TEXT
+  );
+  CREATE TABLE IF NOT EXISTS business_profiles (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    subtype TEXT NOT NULL,
+    responsible_name TEXT NOT NULL,
+    responsible_document TEXT NOT NULL,
+    birth_date TEXT,
+    professional_council TEXT,
+    professional_number TEXT,
+    business_document TEXT,
+    legal_name TEXT,
+    trade_name TEXT,
+    permit_number TEXT,
+    postal_code TEXT,
+    address TEXT,
+    complement TEXT,
+    neighborhood TEXT,
+    city TEXT,
+    state TEXT,
+    country TEXT NOT NULL DEFAULT 'Brasil',
+    phone TEXT,
+    facebook TEXT,
+    instagram TEXT,
+    website TEXT,
+    ecommerce TEXT,
+    email TEXT,
+    opening_hours TEXT,
+    logo_url TEXT
+  );
+  CREATE TABLE IF NOT EXISTS terms_acceptances (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    document_name TEXT NOT NULL,
+    document_version TEXT NOT NULL,
+    accepted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, document_name, document_version)
+  );
 `);
 
 // Existing databases predate per-user random password salts. Keep them usable;
@@ -169,6 +238,32 @@ for (const user of demoUsers) {
     const insertReferral = db.prepare('INSERT INTO referrals(user_id, name, joined_at, category) VALUES (?, ?, ?, ?)');
     for (const referral of user.referrals) insertReferral.run(userId, ...referral);
   }
+}
+
+const planSeed = [
+  ['visitor', 'Visitante', 0, 1, 'Compra com desconto 1x, conforme a oferta.'],
+  ['free', 'Free', 0, 2, 'Cadastro gratuito com descontos 2x, conforme a oferta.'],
+  ['vip', 'VIP', 2999, 4, 'Assinatura mensal com descontos 4x e bônus por indicações.'],
+  ['master', 'Master', 14999, 4, 'Assinatura mensal para anunciar produtos e serviços e receber bônus por indicações.']
+];
+const insertPlan = db.prepare(`
+  INSERT INTO plans(id, name, price_cents, discount_multiplier, description) VALUES (?, ?, ?, ?, ?)
+  ON CONFLICT(id) DO UPDATE SET name = excluded.name, price_cents = excluded.price_cents,
+    discount_multiplier = excluded.discount_multiplier, description = excluded.description
+`);
+for (const plan of planSeed) insertPlan.run(...plan);
+
+// Contas anteriores ganham uma assinatura compatível sem apagar o histórico da POC.
+// As contas de demonstração preservam o comportamento já conhecido.
+for (const existingUser of db.prepare('SELECT id, document, type FROM users').all()) {
+  if (db.prepare('SELECT 1 FROM subscriptions WHERE user_id = ? LIMIT 1').get(existingUser.id)) continue;
+  const isDemo = ['11111111111','22222222222','33333333333','11111111000111'].includes(existingUser.document);
+  const planId = existingUser.type === 'pj' ? 'master' : (isDemo ? 'vip' : 'free');
+  const status = isDemo || planId === 'free' ? 'active' : 'pending_payment';
+  db.prepare(`
+    INSERT INTO subscriptions(user_id, plan_id, status, started_at)
+    VALUES (?, ?, ?, CASE WHEN ? = 'active' THEN CURRENT_TIMESTAMP ELSE NULL END)
+  `).run(existingUser.id, planId, status, status);
 }
 
 // Add a small, realistic wallet history to the released demo account once.
@@ -291,14 +386,78 @@ function currentUser(req) {
   return db.prepare('SELECT * FROM users WHERE id = ?').get(session.user_id) || null;
 }
 
+function subscriptionFor(userId) {
+  return db.prepare(`
+    SELECT s.plan_id AS planId, p.name AS planName, p.price_cents AS priceCents,
+      p.discount_multiplier AS discountMultiplier, s.status, s.started_at AS startedAt,
+      s.current_period_end AS currentPeriodEnd
+    FROM subscriptions s JOIN plans p ON p.id = s.plan_id
+    WHERE s.user_id = ?
+    ORDER BY CASE s.status WHEN 'active' THEN 0 WHEN 'pending_payment' THEN 1 ELSE 2 END, s.id DESC
+    LIMIT 1
+  `).get(userId) || null;
+}
+
+function cleanText(value, maxLength = 200) {
+  const text = String(value ?? '').trim().replace(/\s+/g, ' ');
+  return text.slice(0, maxLength);
+}
+
+function requiredText(value, label, maxLength = 200) {
+  const text = cleanText(value, maxLength);
+  if (text.length < 2) throw new HttpError(400, `Informe ${label}.`);
+  return text;
+}
+
+function optionalText(value, maxLength = 200) {
+  const text = cleanText(value, maxLength);
+  return text || null;
+}
+
+function validBirthDate(value) {
+  const text = cleanText(value, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+  const date = new Date(`${text}T12:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== text || date > new Date()) return null;
+  return text;
+}
+
+function validEmail(value, required = false) {
+  const email = cleanText(value, 160).toLowerCase();
+  if (!email && !required) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Informe um e-mail válido.');
+  return email;
+}
+
+function validUrl(value, label) {
+  const url = optionalText(value, 300);
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('protocol');
+  } catch {
+    throw new HttpError(400, `Informe uma URL válida para ${label}.`);
+  }
+  return url;
+}
+
 function publicUser(user) {
+  const subscription = subscriptionFor(user.id);
+  const profile = db.prepare('SELECT * FROM user_profiles WHERE user_id = ?').get(user.id) || null;
+  const businessProfile = db.prepare('SELECT * FROM business_profiles WHERE user_id = ?').get(user.id) || null;
   return {
     id: user.id,
     type: user.type,
     name: user.name,
     document: user.document,
     balanceCents: user.balance_cents,
-    bankName: user.bank_name
+    bankName: user.bank_name,
+    plan: subscription?.planId || (user.type === 'pj' ? 'master' : 'free'),
+    planName: subscription?.planName || (user.type === 'pj' ? 'Master' : 'Free'),
+    subscriptionStatus: subscription?.status || 'active',
+    subscription,
+    profile,
+    businessProfile
   };
 }
 
@@ -401,6 +560,14 @@ async function handleApi(req, res, url) {
     }
   }
 
+  if (req.method === 'GET' && route === '/api/plans') {
+    const plans = db.prepare(`
+      SELECT id, name, price_cents AS priceCents, discount_multiplier AS discountMultiplier, description
+      FROM plans ORDER BY CASE id WHEN 'visitor' THEN 0 WHEN 'free' THEN 1 WHEN 'vip' THEN 2 ELSE 3 END
+    `).all();
+    return sendJson(res, 200, { plans });
+  }
+
   if (req.method === 'GET' && route === '/api/offers') {
     const category = url.searchParams.get('category') || 'todos';
     const validCategory = categories.some(item => item.id === category);
@@ -434,22 +601,115 @@ async function handleApi(req, res, url) {
   const data = req.method === 'POST' ? await readJsonBody(req) : {};
 
   if (req.method === 'POST' && route === '/api/register') {
-    const name = String(data.name || '').trim();
-    const document = String(data.document || '').replace(/\D/g, '');
-    const type = data.type;
+    const planId = cleanText(data.plan || (data.type === 'pj' ? 'master' : 'free'), 20).toLowerCase();
+    if (!['free', 'vip', 'master'].includes(planId)) {
+      throw new HttpError(400, 'Escolha um plano válido: Free, VIP ou Master.');
+    }
+    const type = planId === 'master' ? 'pj' : 'pf';
     const password = String(data.password || '');
-    if (name.length < 2 || name.length > 100) {
-      throw new HttpError(400, 'Informe seu nome (até 100 caracteres).');
+    const passwordConfirmation = String(data.passwordConfirmation || '');
+    if (password.length < 8 || password.length > 128) {
+      throw new HttpError(400, 'Crie uma senha com pelo menos 8 caracteres.');
     }
-    const validDocument = type === 'pf' ? isValidCpf(document) : type === 'pj' ? isValidCnpj(document) : false;
-    if (!validDocument) {
-      throw new HttpError(400, type === 'pj' ? 'Informe um CNPJ válido.' : 'Informe um CPF válido.');
+    if (password !== passwordConfirmation) {
+      throw new HttpError(400, 'A repetição da senha não confere.');
     }
-    if (password.length < 6 || password.length > 128) {
-      throw new HttpError(400, 'A senha deve ter entre 6 e 128 caracteres.');
+    if (data.acceptedManual !== true || data.acceptedContract !== true) {
+      throw new HttpError(400, 'Aceite o Manual de Normas e o contrato para concluir o cadastro.');
+    }
+
+    const profile = data.profile && typeof data.profile === 'object' ? data.profile : {};
+    const business = data.business && typeof data.business === 'object' ? data.business : {};
+    let name;
+    let document;
+    let userProfile = null;
+    let businessProfile = null;
+
+    if (planId !== 'master') {
+      name = requiredText(data.name, 'seu nome completo', 100);
+      document = String(data.document || '').replace(/\D/g, '');
+      if (!isValidCpf(document)) throw new HttpError(400, 'Informe um CPF válido.');
+      const birthDate = validBirthDate(profile.birthDate);
+      if (!birthDate) throw new HttpError(400, 'Informe uma data de nascimento válida.');
+      const postalCode = String(profile.postalCode || '').replace(/\D/g, '');
+      if (postalCode.length !== 8) throw new HttpError(400, 'Informe um CEP válido com 8 dígitos.');
+      const state = cleanText(profile.state, 2).toUpperCase();
+      if (!/^[A-Z]{2}$/.test(state)) throw new HttpError(400, 'Informe a UF do estado com 2 letras.');
+      const whatsapp = String(profile.whatsapp || '').replace(/\D/g, '');
+      if (![10, 11].includes(whatsapp.length)) throw new HttpError(400, 'Informe um WhatsApp válido com DDD.');
+      userProfile = {
+        birthDate,
+        email: validEmail(profile.email),
+        postalCode,
+        address: requiredText(profile.address, 'seu endereço', 200),
+        neighborhood: requiredText(profile.neighborhood, 'seu bairro', 100),
+        city: requiredText(profile.city, 'sua cidade', 100),
+        state,
+        country: optionalText(profile.country, 60) || 'Brasil',
+        whatsapp,
+        instagram: optionalText(profile.instagram, 80),
+        facebook: optionalText(profile.facebook, 120)
+      };
+    } else {
+      const subtype = cleanText(business.subtype, 20).toLowerCase();
+      if (!['autonomous', 'company'].includes(subtype)) {
+        throw new HttpError(400, 'Escolha se o Master é autônomo ou empresa.');
+      }
+      const responsibleName = requiredText(business.responsibleName, 'o nome do responsável', 100);
+      const responsibleDocument = String(business.responsibleDocument || '').replace(/\D/g, '');
+      if (!isValidCpf(responsibleDocument)) throw new HttpError(400, 'Informe um CPF válido para o responsável.');
+      const birthDate = validBirthDate(business.birthDate);
+      if (!birthDate) throw new HttpError(400, 'Informe a data de nascimento do responsável.');
+      const businessDocument = String(business.businessDocument || '').replace(/\D/g, '');
+      if (subtype === 'company') {
+        if (businessDocument.length === 14 && !isValidCnpj(businessDocument)) {
+          throw new HttpError(400, 'Informe um CNPJ válido.');
+        }
+        if (![11, 12, 14].includes(businessDocument.length)) {
+          throw new HttpError(400, 'Informe o CNPJ, CEI ou MEI da empresa.');
+        }
+      }
+      const legalName = subtype === 'company' ? requiredText(business.legalName, 'a razão social', 160) : optionalText(business.legalName, 160);
+      const tradeName = requiredText(business.tradeName || responsibleName, 'o nome fantasia', 160);
+      const postalCode = String(business.postalCode || '').replace(/\D/g, '');
+      if (postalCode.length !== 8) throw new HttpError(400, 'Informe um CEP válido com 8 dígitos.');
+      const state = cleanText(business.state, 2).toUpperCase();
+      if (!/^[A-Z]{2}$/.test(state)) throw new HttpError(400, 'Informe a UF do estado com 2 letras.');
+      const phone = String(business.phone || '').replace(/\D/g, '');
+      if (![10, 11].includes(phone.length)) throw new HttpError(400, 'Informe um telefone válido com DDD.');
+      name = tradeName;
+      document = subtype === 'company' ? businessDocument : responsibleDocument;
+      businessProfile = {
+        subtype,
+        responsibleName,
+        responsibleDocument,
+        birthDate,
+        professionalCouncil: optionalText(business.professionalCouncil, 40),
+        professionalNumber: optionalText(business.professionalNumber, 60),
+        businessDocument: businessDocument || null,
+        legalName,
+        tradeName,
+        permitNumber: optionalText(business.permitNumber, 60),
+        postalCode,
+        address: requiredText(business.address, 'o endereço', 200),
+        complement: optionalText(business.complement, 120),
+        neighborhood: requiredText(business.neighborhood, 'o bairro', 100),
+        city: requiredText(business.city, 'a cidade', 100),
+        state,
+        country: optionalText(business.country, 60) || 'Brasil',
+        phone,
+        facebook: optionalText(business.facebook, 120),
+        instagram: optionalText(business.instagram, 80),
+        website: validUrl(business.website, 'o site'),
+        ecommerce: validUrl(business.ecommerce, 'o e-commerce'),
+        email: validEmail(business.email, true),
+        openingHours: optionalText(business.openingHours, 500),
+        logoUrl: validUrl(business.logoUrl, 'a logo ou fachada')
+      };
     }
 
     const salt = crypto.randomBytes(16).toString('hex');
+    const subscriptionStatus = planId === 'free' ? 'active' : 'pending_payment';
     let user;
     let session;
     db.exec('BEGIN IMMEDIATE');
@@ -458,13 +718,48 @@ async function handleApi(req, res, url) {
         INSERT INTO users(document, type, name, password_hash, password_salt, balance_cents, total_network)
         VALUES (?, ?, ?, ?, ?, 0, 0)
       `).run(document, type, name, passwordHash(password, salt), salt);
-      user = db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid);
+      const userId = result.lastInsertRowid;
+      db.prepare(`
+        INSERT INTO subscriptions(user_id, plan_id, status, started_at)
+        VALUES (?, ?, ?, CASE WHEN ? = 'active' THEN CURRENT_TIMESTAMP ELSE NULL END)
+      `).run(userId, planId, subscriptionStatus, subscriptionStatus);
+      if (userProfile) {
+        db.prepare(`
+          INSERT INTO user_profiles(user_id, birth_date, email, postal_code, address, neighborhood, city, state, country, whatsapp, instagram, facebook)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(userId, userProfile.birthDate, userProfile.email, userProfile.postalCode, userProfile.address,
+          userProfile.neighborhood, userProfile.city, userProfile.state, userProfile.country,
+          userProfile.whatsapp, userProfile.instagram, userProfile.facebook);
+      }
+      if (businessProfile) {
+        db.prepare(`
+          INSERT INTO business_profiles(
+            user_id, subtype, responsible_name, responsible_document, birth_date, professional_council,
+            professional_number, business_document, legal_name, trade_name, permit_number, postal_code,
+            address, complement, neighborhood, city, state, country, phone, facebook, instagram,
+            website, ecommerce, email, opening_hours, logo_url
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(userId, businessProfile.subtype, businessProfile.responsibleName, businessProfile.responsibleDocument,
+          businessProfile.birthDate, businessProfile.professionalCouncil, businessProfile.professionalNumber,
+          businessProfile.businessDocument, businessProfile.legalName, businessProfile.tradeName,
+          businessProfile.permitNumber, businessProfile.postalCode, businessProfile.address,
+          businessProfile.complement, businessProfile.neighborhood, businessProfile.city, businessProfile.state,
+          businessProfile.country, businessProfile.phone, businessProfile.facebook, businessProfile.instagram,
+          businessProfile.website, businessProfile.ecommerce, businessProfile.email,
+          businessProfile.openingHours, businessProfile.logoUrl);
+      }
+      const insertAcceptance = db.prepare(`
+        INSERT INTO terms_acceptances(user_id, document_name, document_version) VALUES (?, ?, ?)
+      `);
+      insertAcceptance.run(userId, 'manual_de_normas', '2026-12-25');
+      insertAcceptance.run(userId, 'contrato', '2026-12-25');
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
       session = createSession(user.id);
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
       if (error.code === 'ERR_SQLITE_CONSTRAINT_UNIQUE') {
-        throw new HttpError(409, 'Este CPF/CNPJ já possui cadastro. Faça login.');
+        throw new HttpError(409, 'Este documento já possui cadastro. Faça login.');
       }
       throw error;
     }
@@ -478,7 +773,7 @@ async function handleApi(req, res, url) {
     if (!['pf', 'pj'].includes(type) || document.length > 14 || password.length > 128) {
       throw new HttpError(401, 'CPF/CNPJ ou senha inválidos.');
     }
-    const user = db.prepare('SELECT * FROM users WHERE document = ? AND type = ?').get(document, type);
+    const user = db.prepare('SELECT * FROM users WHERE document = ?').get(document);
     if (!user || !verifyPassword(user, password)) {
       return sendJson(res, 401, { error: 'CPF/CNPJ ou senha inválidos.' });
     }
@@ -585,6 +880,9 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'POST' && route === '/api/business/action') {
+    if (subscriptionFor(user.id)?.status !== 'active') {
+      throw new HttpError(403, 'O plano Master está pendente de pagamento. As ações de anunciante serão liberadas após a confirmação.');
+    }
     if (user.type !== 'pj') throw new HttpError(403, 'Ação disponível para empresas.');
     const labels = {
       coupon: 'Cupom registrado na simulação',
