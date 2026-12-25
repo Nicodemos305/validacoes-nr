@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="title">
+<title id="title">Ilustração fictícia de Mercado Raiz</title>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#586f3d"/><stop offset="1" stop-color="#efbb62"/></linearGradient><pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#fff" opacity=".16"/></pattern></defs>
+<rect width="960" height="420" fill="url(#bg)"/><rect width="960" height="420" fill="url(#dots)"/>
+<circle cx="784" cy="206" r="206" fill="#fff" opacity=".09"/><circle cx="789" cy="206" r="151" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+<path d="M0 355q150-62 292 0t284 0 284 0 284 0v65H0Z" fill="#172433" opacity=".12"/>
+<path d="M602 175h239l-24 172H626Z" fill="#fff5e4"/><path d="M642 175q0-72 79-72t79 72" fill="none" stroke="#fff5e4" stroke-width="15"/><path d="M636 220h169" stroke="#d99a50" stroke-width="10"/><circle cx="686" cy="179" r="30" fill="#e66f52"/><circle cx="742" cy="174" r="27" fill="#e8bd54"/><path d="M685 144q14-29 39-15-9 26-35 27m60 4q13-28 38-14-9 25-35 27" fill="#75a863"/>
+<rect x="52" y="49" width="9" height="48" rx="4" fill="#fff" opacity=".74"/><text x="81" y="78" fill="#fff" font-family="Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="4" opacity=".8">MARCA FICTÍCIA</text>
+<text x="52" y="349" fill="#fff" font-family="Arial, sans-serif" font-size="28" font-weight="700">Mercado Raiz</text>
+</svg>

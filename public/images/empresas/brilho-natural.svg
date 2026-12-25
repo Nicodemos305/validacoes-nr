@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="title">
+<title id="title">Ilustração fictícia de Brilho Natural</title>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9c5572"/><stop offset="1" stop-color="#f1c8a3"/></linearGradient><pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#fff" opacity=".16"/></pattern></defs>
+<rect width="960" height="420" fill="url(#bg)"/><rect width="960" height="420" fill="url(#dots)"/>
+<circle cx="784" cy="206" r="206" fill="#fff" opacity=".09"/><circle cx="789" cy="206" r="151" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+<path d="M0 355q150-62 292 0t284 0 284 0 284 0v65H0Z" fill="#172433" opacity=".12"/>
+<rect x="626" y="154" width="83" height="184" rx="22" fill="#fff2e7"/><rect x="648" y="126" width="39" height="35" rx="8" fill="#efc99b"/><rect x="731" y="194" width="119" height="144" rx="25" fill="#f8d9e4"/><rect x="764" y="164" width="53" height="36" rx="9" fill="#fff2e7"/><path d="M646 242h43m66 43h77" stroke="#b66786" stroke-width="9" stroke-linecap="round"/><path d="m837 98 10 23 25 2-19 16 6 24-22-13-22 13 6-24-19-16 25-2Z" fill="#fff5d6"/>
+<rect x="52" y="49" width="9" height="48" rx="4" fill="#fff" opacity=".74"/><text x="81" y="78" fill="#fff" font-family="Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="4" opacity=".8">MARCA FICTÍCIA</text>
+<text x="52" y="349" fill="#fff" font-family="Arial, sans-serif" font-size="28" font-weight="700">Brilho Natural</text>
+</svg>

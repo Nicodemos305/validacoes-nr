@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>EuQuero Vantagens - Premium</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/site.css">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,700;1,700;1,800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web" defer></script>
+</head>
+<body>
+    <div id="app-container">
+        
+        <div id="sidebar-overlay" aria-hidden="true" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden opacity-0 transition-opacity duration-300" onclick="toggleMenu()"></div>
+        <aside id="sidebar" role="dialog" aria-modal="true" aria-labelledby="sidebar-user-name" aria-hidden="true" inert class="fixed top-0 left-0 h-full w-[280px] bg-white z-50 transform -translate-x-full transition-transform duration-300 ease-in-out shadow-2xl flex flex-col pt-[var(--safe-area-inset-top)]">
+            <div class="bg-gradient-to-b from-eqRed to-eqDarkRed p-6 text-white">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md border border-white/30">
+                        <i class="ph ph-user text-3xl"></i>
+                    </div>
+                <button type="button" aria-label="Fechar menu" onclick="toggleMenu()" class="p-2 bg-white/10 rounded-full hover:bg-white/20 transition">
+                        <i class="ph ph-x text-lg"></i>
+                    </button>
+                </div>
+                <h2 id="sidebar-user-name" class="font-display font-bold text-xl truncate">Usuário</h2>
+                <p id="sidebar-user-type" class="text-xs text-white/70 font-medium mt-1 uppercase tracking-widest">Conta Premium</p>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto py-4 px-4 space-y-2">
+                <a href="#" onclick="navegarHome(); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-house text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Página Inicial</span>
+                </a>
+                <a href="#" onclick="navegar('perfil'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-user-circle text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Meu Perfil</span>
+                </a>
+                <a href="#" onclick="navegar('extrato'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-receipt text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Extrato de saques</span>
+                </a>
+                <a href="#" onclick="navegar('configuracoes'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-bell-ringing text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Notificações</span>
+                </a>
+                <div class="h-px bg-gray-100 my-2"></div>
+                <a href="#" onclick="navegar('configuracoes'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-gear text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Configurações</span>
+                </a>
+                <a href="#" onclick="mostrarMsgCustomizada('Central de Ajuda', 'A Central de Ajuda ainda não está disponível nesta versão.'); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-headset text-xl text-gray-400 mr-3"></i> <span class="font-semibold text-sm">Central de Ajuda</span>
+                </a>
+            </div>
+            
+            <div class="p-4 border-t border-gray-100 pb-[calc(1rem+var(--safe-area-inset-bottom))]">
+                <button onclick="fazerLogout(); toggleMenu();" class="w-full flex items-center justify-center p-3 rounded-xl bg-red-50 text-eqRed hover:bg-red-100 transition font-bold text-sm">
+                    <i class="ph ph-sign-out text-lg mr-2"></i> Sair do App
+                </button>
+            </div>
+        </aside>
+
+        <header id="global-header" class="bg-eqRed text-white z-40 shadow-md flex-col pt-[var(--safe-area-inset-top)]">
+            <div class="flex items-center justify-between px-4 py-3 w-full max-w-screen-xl mx-auto">
+                <button id="header-menu" type="button" aria-label="Abrir menu" onclick="toggleMenu()" class="invisible p-2 -ml-2 rounded-full hover:bg-white/10 transition-colors">
+                    <i class="ph ph-list text-2xl"></i>
+                </button>
+                
+                <button type="button" aria-label="Voltar ao início" class="flex flex-col items-center cursor-pointer" onclick="navegarHome()">
+                    <div class="flex items-center space-x-0.5">
+                        <span class="font-display font-extrabold text-2xl tracking-tight text-white">Eu</span>
+                        <div class="relative flex items-center justify-center w-6 h-7 mx-0.5 mt-1">
+                            <svg class="logo-pin absolute w-full h-full text-eqYellow drop-shadow-md" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/>
+                                <path d="M14 12l3 3" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                        <span class="font-display font-extrabold text-2xl tracking-tight text-eqYellow">uero</span>
+                    </div>
+                    <span class="font-sans font-semibold text-[10px] uppercase tracking-[0.2em] -mt-1 ml-6 text-white/90">Vantagens</span>
+                </button>
+                
+                <div class="flex items-center gap-1"><button id="header-login" onclick="navegar('login')" class="text-xs font-bold px-3 py-2 rounded-lg bg-white/15">Entrar</button><button id="header-register" onclick="navegar('cadastro')" class="text-xs font-bold px-3 py-2 rounded-lg bg-eqYellow text-eqDarkRed">Criar conta</button><div id="header-placeholder" class="hidden w-10"></div></div>
+            </div>
+            <div id="header-title-bar" class="bg-gradient-to-r from-eqOrange to-eqLightOrange text-white text-center py-2 font-bold text-xs tracking-widest uppercase shadow-inner flex items-center justify-center">
+                <span id="header-title-text">Ofertas disponíveis</span>
+            </div>
+        </header>
+
+        <main class="content-area no-scrollbar">
+            
+            <!-- TELA 1: LOGIN -->
+            <section id="screen-login" class="screen bg-gradient-to-b from-eqRed to-eqDarkRed flex flex-col justify-between pt-[calc(3rem+var(--safe-area-inset-top))] pb-8 overflow-y-auto">
+                <div class="flex-1 flex flex-col items-center px-6 relative z-10 w-full login-content-wrapper">
+                    
+                    <div class="flex flex-col items-center mb-12 transform scale-125 mt-8">
+                        <div class="flex items-center space-x-0.5">
+                            <span class="font-display font-extrabold text-4xl tracking-tight text-white">Eu</span>
+                            <div class="relative flex items-center justify-center w-10 h-11 mx-0.5 mt-1">
+                                <svg class="logo-pin absolute w-full h-full text-eqYellow drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/>
+                                    <path d="M14 12l3 3" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <span class="font-display font-extrabold text-4xl tracking-tight text-eqYellow">uero</span>
+                        </div>
+                        <span class="font-sans font-bold text-xs uppercase tracking-[0.3em] -mt-1 ml-10 text-white/90">Vantagens</span>
+                    </div>
+
+                    <div class="flex items-center space-x-4 mb-10 bg-black/20 p-2 rounded-full backdrop-blur-sm border border-white/10">
+                        <span id="label-pf" class="text-white font-bold text-sm px-3 transition-opacity">Cliente</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="login-type-toggle" aria-label="Alternar entre cliente e empresa" onchange="alternarTipoLogin()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span id="label-pj" class="text-white/50 font-bold text-sm px-3 transition-opacity">Empresa</span>
+                    </div>
+
+                    <form id="login-form" class="w-full flex flex-col" onsubmit="realizarLogin(event)">
+                        <div id="login-error-msg" role="alert" class="hidden text-white text-xs font-bold text-center mb-4 bg-red-500/80 p-3 rounded-xl backdrop-blur border border-red-400 shadow-lg flex items-center justify-center">
+                            <i class="ph ph-warning-circle text-lg mr-2"></i><span id="login-error-text">CPF/CNPJ ou senha inválidos.</span>
+                        </div>
+
+                        <div class="input-floating">
+                            <input type="text" id="login-doc" placeholder=" " inputmode="numeric" autocomplete="username" maxlength="18" required oninput="formatarDoc(this)">
+                            <label id="lbl-doc" for="login-doc">CPF</label>
+                        </div>
+                        
+                        <div class="input-floating mb-3">
+                            <input type="password" id="login-pass" placeholder=" " autocomplete="current-password" required oninput="document.getElementById('login-error-msg').classList.add('hidden')">
+                            <label for="login-pass">Senha</label>
+                        </div>
+                        
+                        <div class="flex justify-end mb-8">
+                            <button type="button" onclick="mostrarMsgCustomizada('Recuperação de senha', 'A recuperação de senha ainda não está disponível nesta versão.')" class="text-white/80 text-xs font-semibold hover:text-white transition-colors border-b border-transparent hover:border-white pb-0.5">Esqueceu a senha?</button>
+                        </div>
+
+                        <button type="submit" class="w-full bg-gradient-to-r from-eqOrange to-eqLightOrange text-white font-bold py-4 rounded-xl shadow-[0_8px_20px_rgba(230,126,34,0.4)] hover:shadow-[0_10px_25px_rgba(230,126,34,0.6)] transform hover:-translate-y-1 transition-all flex justify-center items-center text-lg tracking-wide">
+                            <span>ENTRAR</span>
+                            <i class="ph ph-arrow-right ml-2 text-xl font-bold"></i>
+                        </button>
+                    </form>
+
+                    <button type="button" onclick="navegar('cadastro')" class="login-register-link">Ainda não tem cadastro? <strong>Criar conta grátis</strong></button>
+                    <button type="button" onclick="navegarHome()" class="mt-4 w-full text-center text-xs font-semibold text-white/70 underline underline-offset-4">Continuar explorando ofertas sem entrar</button>
+
+                </div>
+            </section>
+
+            <section id="screen-cadastro" class="screen bg-gradient-to-b from-eqRed to-eqDarkRed pt-8 pb-10 overflow-y-auto">
+                <div class="max-w-md mx-auto px-6 w-full text-white">
+                    <button onclick="navegarHome()" class="text-sm text-white/80 mb-6 flex items-center"><i class="ph ph-arrow-left mr-2"></i>Voltar às ofertas</button>
+                    <h1 class="font-display text-3xl font-bold">Crie sua conta</h1><p class="text-white/75 text-sm mt-2 mb-6">Cadastre-se para aproveitar vantagens e acompanhar sua conta.</p>
+                    <form id="register-form" class="flex flex-col gap-3" onsubmit="realizarCadastro(event)">
+                        <div id="register-error-msg" role="alert" class="hidden rounded-xl bg-red-500/80 p-3 text-sm font-semibold"></div>
+                        <label class="text-xs font-bold text-white/80">Tipo de cadastro<select id="register-type" onchange="atualizarTipoCadastro()" class="mt-1 w-full rounded-xl bg-white px-4 py-3 text-gray-800"><option value="pf">Pessoa física (CPF)</option><option value="pj">Empresa (CNPJ)</option></select></label>
+                        <div class="input-floating"><input id="register-name" type="text" placeholder=" " required minlength="2" maxlength="100" autocomplete="name" oninput="document.getElementById('register-error-msg').classList.add('hidden')"><label for="register-name">Nome completo / Empresa</label></div>
+                        <div class="input-floating"><input id="register-doc" type="text" placeholder=" " required inputmode="numeric" autocomplete="off" maxlength="18" oninput="formatarDocCadastro(this)"><label id="register-doc-label" for="register-doc">CPF</label></div>
+                        <div class="input-floating"><input id="register-pass" type="password" placeholder=" " required minlength="6" maxlength="128" autocomplete="new-password" oninput="document.getElementById('register-error-msg').classList.add('hidden')"><label for="register-pass">Senha (mínimo 6 caracteres)</label></div>
+                        <button class="w-full mt-3 bg-gradient-to-r from-eqOrange to-eqLightOrange text-white font-bold py-4 rounded-xl shadow-lg" type="submit">CRIAR CONTA</button>
+                    </form>
+                    <p class="text-center text-sm text-white/75 mt-5">Já tem cadastro? <button onclick="navegar('login')" class="font-bold text-eqYellow">Entrar</button></p>
+                </div>
+            </section>
+
+            <section id="screen-home-pf" class="screen active pt-2">
+                <div id="public-welcome" class="mx-4 mt-3 mb-4 rounded-2xl bg-gradient-to-r from-eqRed to-eqDarkRed p-4 text-white shadow-lg">
+                    <p class="text-xs uppercase tracking-widest text-white/75">EuQuero Vantagens</p><h1 class="font-display text-xl font-bold mt-1">Descubra vantagens na plataforma</h1><p class="text-xs text-white/80 mt-1">Explore ofertas e conheça os estabelecimentos.</p>
+                    <div class="home-auth-actions">
+                        <button type="button" onclick="navegar('cadastro')" class="home-register-cta"><span><i class="ph ph-sparkle"></i>Criar conta grátis</span><i class="ph ph-arrow-right"></i></button>
+                        <div class="home-auth-links">
+                            <span>Já tem cadastro? <button type="button" onclick="navegar('login')">Entrar</button></span>
+                            <button type="button" class="home-how-link" onclick="navegar('como-usar')">Como funciona <i class="ph ph-arrow-up-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Novos Filtros Detalhados e Visuais -->
+                <div class="mb-6 bg-white shadow-sm border-b border-gray-100 pt-3 pb-4 sticky top-0 z-20">
+                    <div class="px-4 flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-bold text-gray-800">O que você procura?</h2>
+                        <span class="text-[10px] text-eqOrange font-bold flex items-center uppercase"><i class="ph ph-map-pin mr-1"></i>Regiões cadastradas</span>
+                    </div>
+                    
+                    <!-- Filtros renderizados dinamicamente pelo JS -->
+                    <div class="px-4 flex space-x-3 overflow-x-auto filter-scroll pb-2" id="filtros-container">
+                    </div>
+                </div>
+
+                <!-- Lista de Ofertas Redesenhada -->
+                <div class="px-4 pb-12 space-y-4" id="ofertas-container" aria-live="polite">
+                    <div class="text-center p-8 bg-gray-50 rounded-3xl border border-gray-100">
+                        <i class="ph ph-spinner-gap text-3xl text-eqOrange animate-spin mb-2"></i>
+                        <p class="text-sm font-medium text-gray-500">Carregando ofertas...</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="screen-menu-pj" class="screen bg-gray-50 pt-4">
+                <div class="px-6 mb-6">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-24 h-24 bg-eqOrange/5 rounded-full -mr-10 -mt-10 blur-xl"></div>
+                        <div class="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center mr-4 border border-red-100 shadow-inner z-10">
+                            <i class="ph ph-storefront text-3xl text-eqRed"></i>
+                        </div>
+                        <div class="z-10">
+                            <h2 class="text-lg font-display font-bold text-gray-800" id="pj-nome-empresa">Empresa</h2>
+                            <p class="text-xs text-gray-500 font-medium flex items-center mt-0.5">
+                                Conta empresarial
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-6 grid grid-cols-2 gap-4 pb-12" id="pj-menu-grid">
+                    <!-- Itens gerados via JS -->
+                </div>
+            </section>
+
+            <section id="screen-perfil" class="screen bg-gray-50 p-5 pb-24 branded-screen">
+                <div class="bg-gradient-to-br from-eqRed to-eqDarkRed rounded-3xl p-6 text-white shadow-xl mb-5 branded-hero">
+                    <div class="w-16 h-16 rounded-full bg-white/15 border border-white/30 flex items-center justify-center mb-4"><i class="ph ph-user-circle text-4xl"></i></div>
+                    <p class="text-xs text-white/70 uppercase tracking-widest">Meu perfil</p>
+                    <h2 id="perfil-nome" class="font-display text-2xl font-bold mt-1">—</h2>
+                    <p id="perfil-tipo" class="text-xs text-white/80 mt-2">—</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-card p-5">
+                    <h3 class="font-bold text-gray-800 mb-4">Dados da conta</h3>
+                    <div class="profile-row"><span>CPF / CNPJ</span><strong id="perfil-documento">—</strong></div>
+                    <div class="profile-row"><span>Tipo de conta</span><strong id="perfil-conta">—</strong></div>
+                    <div class="profile-row"><span>Banco para recebimento</span><strong id="perfil-banco">—</strong></div>
+                    <p class="text-[11px] text-gray-400 mt-4 leading-relaxed">A edição de dados ainda não está disponível nesta versão.</p>
+                </div>
+                <button onclick="navegar('configuracoes')" class="w-full mt-4 bg-white border border-gray-100 rounded-2xl p-4 text-left font-bold text-sm text-gray-700 shadow-sm flex items-center"><i class="ph ph-gear text-xl text-eqRed mr-3"></i>Ir para configurações<i class="ph ph-caret-right ml-auto"></i></button>
+            </section>
+
+            <section id="screen-configuracoes" class="screen bg-gray-50 p-5 pb-24 branded-screen">
+                <div class="settings-hero rounded-3xl p-5 text-white shadow-lg mb-4">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center mb-3"><i class="ph ph-sliders-horizontal text-2xl text-eqYellow"></i></div>
+                    <p class="text-[10px] font-bold uppercase tracking-[.18em] text-white/70">Sua experiência</p>
+                    <h2 class="font-display text-xl font-bold mt-1">Configurações</h2>
+                    <p class="text-xs text-white/75 mt-1">Preferências simples para deixar o app do seu jeito.</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-card p-5 mb-4 branded-card">
+                    <h2 class="font-display text-lg font-bold text-gray-800">Preferências</h2>
+                    <p class="text-xs text-gray-500 mt-1 mb-4">As preferências ficam salvas neste dispositivo. Notificações e localização ainda não estão conectadas nesta versão.</p>
+                    <label class="setting-row"><span><strong>Notificações</strong><small>Preferência para futuras atualizações da conta</small></span><input id="setting-notificacoes" type="checkbox" onchange="salvarConfiguracoes()" class="accent-red-700 w-5 h-5"></label>
+                    <label class="setting-row"><span><strong>Ofertas perto de mim</strong><small>O catálogo ainda não usa sua localização</small></span><input id="setting-localizacao" type="checkbox" onchange="salvarConfiguracoes()" class="accent-red-700 w-5 h-5"></label>
+                </div>
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-card p-5 branded-card">
+                    <h3 class="font-bold text-gray-800 mb-3">Sua conta</h3>
+                    <button onclick="navegar('perfil')" class="w-full py-3 text-left text-sm font-semibold text-gray-700 border-b border-gray-100 flex items-center"><i class="ph ph-user-circle text-xl text-eqRed mr-3"></i>Meu perfil<i class="ph ph-caret-right ml-auto"></i></button>
+                    <button onclick="fazerLogout()" class="w-full pt-4 text-left text-sm font-bold text-eqRed flex items-center"><i class="ph ph-sign-out text-xl mr-3"></i>Sair da conta</button>
+                </div>
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-card p-5 mt-4 branded-card">
+                    <h3 class="font-bold text-gray-800 mb-3">Dados da conta</h3>
+                    <div class="profile-row"><span>Nome</span><strong id="settings-nome">—</strong></div>
+                    <div class="profile-row"><span>CPF / CNPJ</span><strong id="settings-documento">—</strong></div>
+                    <div class="profile-row"><span>Tipo de conta</span><strong id="settings-tipo">—</strong></div>
+                    <div class="profile-row"><span>Banco para recebimento</span><strong id="settings-banco">—</strong></div>
+                    <button onclick="navegar('perfil')" class="w-full mt-3 text-left text-sm font-bold text-eqRed">Ver meu perfil <i class="ph ph-arrow-right ml-1"></i></button>
+                </div>
+                <p id="settings-saved" class="text-center text-xs text-green-600 mt-4 hidden">Preferências salvas neste dispositivo.</p>
+            </section>
+
+            <section id="screen-renda" class="screen bg-gray-50">
+                <div class="wallet-hero bg-gradient-to-br from-eqRed to-eqDarkRed p-6 pb-8 rounded-b-[2.5rem] shadow-xl text-white relative overflow-hidden">
+                    <div class="wallet-hero-orb wallet-hero-orb-top" aria-hidden="true"></div>
+                    <div class="wallet-hero-orb wallet-hero-orb-bottom" aria-hidden="true"></div>
+
+                    <div class="wallet-balance-block">
+                        <p class="text-white/80 text-xs font-semibold uppercase tracking-widest mb-1 flex items-center">
+                            <i class="ph ph-wallet mr-1.5 text-eqYellow text-lg"></i> Saldo Liberado
+                        </p>
+                        <h2 class="wallet-balance-amount" id="renda-liberado">R$ 0,00</h2>
+                    </div>
+
+                    <div class="wallet-generated-summary">
+                        <span>Total gerado pela rede</span>
+                        <strong id="renda-total">R$ 0,00</strong>
+                        <small>Inclui valores já solicitados</small>
+                    </div>
+
+                    <div id="renda-alerta" class="hidden bg-black/20 backdrop-blur-md border border-white/10 p-3 rounded-2xl flex items-start space-x-3 mt-4 transform transition-all shadow-inner">
+                        <div class="bg-eqYellow text-eqDarkRed p-1.5 rounded-full shrink-0 shadow-sm mt-0.5 animate-pulse">
+                            <i class="ph ph-lock-key text-lg font-bold"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-white leading-tight">
+                                Parte do seu bônus está <span class="text-eqYellow">bloqueado</span>. 
+                            </p>
+                            <p class="text-[10px] text-white/70 mt-1 leading-snug">Vá na aba DNA e veja quantos Master (Empresas) você precisa indicar para sacar 100%.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 mt-2 pb-24">
+                    <h3 class="text-sm font-bold text-gray-800 mb-4 flex items-center uppercase tracking-wide">
+                        <i class="ph ph-arrows-left-right text-eqRed mr-2 text-lg"></i> Solicitar Saque
+                    </h3>
+                    
+                    <form id="form-saque" onsubmit="iniciarSaque(event)" class="bg-white rounded-3xl p-6 shadow-card mb-6 border border-gray-100">
+                        <div class="mb-5">
+                            <label for="valor-transferencia" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">Qual valor transferir?</label>
+                            <div class="relative flex items-end border-b-2 border-gray-100 focus-within:border-eqOrange transition-colors pb-1">
+                                <span class="text-gray-400 font-bold text-lg mb-1 mr-2">R$</span>
+                                <input type="number" id="valor-transferencia" inputmode="decimal" min="0.01" step="0.01" required aria-describedby="renda-limite" class="w-full text-4xl font-display font-bold text-gray-800 outline-none bg-transparent placeholder-gray-200" placeholder="0,00">
+                            </div>
+                            <p id="renda-limite" class="mt-2 text-xs text-gray-500">Disponível para saque: R$ 0,00</p>
+                        </div>
+
+                        <div class="mb-6">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">Conta Destino</label>
+                            <div class="flex items-center p-3.5 bg-gray-50 rounded-2xl border border-gray-100 transition hover:bg-gray-100 cursor-default">
+                                <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3 shrink-0 shadow-inner">
+                                    <i class="ph ph-bank text-xl"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-bold text-gray-800 truncate" id="renda-nome-banco">Banco do Brasil</p>
+                                    <p class="text-[11px] text-gray-500 truncate font-medium mt-0.5">Destino exibido nesta demonstração</p>
+                                </div>
+                                <i class="ph ph-check-circle-fill text-green-500 text-xl shadow-sm rounded-full bg-white"></i>
+                            </div>
+                        </div>
+
+                        <div class="mb-8">
+                            <label for="senha-financeira" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">Senha da conta</label>
+                            <input type="password" id="senha-financeira" autocomplete="current-password" required class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3.5 text-center text-gray-800 font-bold tracking-widest outline-none focus:border-eqOrange focus:ring-4 focus:ring-orange-100 transition" placeholder="••••••••">
+                        </div>
+
+                        <button type="submit" class="w-full bg-gradient-to-r from-eqOrange to-eqLightOrange text-white font-bold py-4 rounded-xl shadow-[0_8px_20px_rgba(230,126,34,0.3)] hover:shadow-[0_10px_25px_rgba(230,126,34,0.5)] transform hover:-translate-y-1 transition-all text-sm tracking-wide flex justify-center items-center">
+                            <span>CONFIRMAR SAQUE</span>
+                        </button>
+                    </form>
+                    <button type="button" onclick="navegar('extrato')" class="wallet-statement-link">
+                        <span class="wallet-statement-icon"><i class="ph ph-receipt"></i></span>
+                        <span><strong>Ver extrato de saques</strong><small>Acompanhe suas solicitações anteriores</small></span>
+                        <i class="ph ph-arrow-right wallet-statement-arrow"></i>
+                    </button>
+                </div>
+            </section>
+
+            <section id="screen-extrato" class="screen branded-screen extrato-screen">
+                <div class="extrato-wrap">
+                    <button type="button" onclick="navegar('renda')" class="extrato-back"><i class="ph ph-arrow-left"></i> Voltar à carteira</button>
+                    <article class="extrato-hero">
+                        <div class="extrato-hero-copy">
+                            <span class="extrato-eyebrow"><i class="ph ph-chart-line-up"></i> Histórico da carteira</span>
+                            <h1>Seu extrato</h1>
+                            <p>Consulte os valores e o andamento dos seus saques.</p>
+                        </div>
+                        <div class="extrato-total-box">
+                            <span>Total solicitado</span>
+                            <strong id="extrato-total">R$ 0,00</strong>
+                            <small>em saques registrados</small>
+                        </div>
+                    </article>
+
+                    <div class="extrato-stats">
+                        <article><span class="extrato-stat-icon"><i class="ph ph-receipt"></i></span><div><small>Solicitações</small><strong id="extrato-count">0</strong></div></article>
+                        <article><span class="extrato-stat-icon extrato-stat-pending"><i class="ph ph-clock"></i></span><div><small>Em andamento</small><strong id="extrato-pending">0</strong></div></article>
+                    </div>
+
+                    <div class="extrato-list-heading">
+                        <div><h2>Movimentações</h2><p>Mais recentes primeiro</p></div>
+                        <span id="extrato-result-count">0 registros</span>
+                    </div>
+                    <div class="extrato-filters" role="group" aria-label="Filtrar saques">
+                        <button type="button" class="active" data-extrato-filter="todos" aria-pressed="true" onclick="filtrarExtrato('todos')">Todos</button>
+                        <button type="button" data-extrato-filter="concluido" aria-pressed="false" onclick="filtrarExtrato('concluido')">Concluídos</button>
+                        <button type="button" data-extrato-filter="andamento" aria-pressed="false" onclick="filtrarExtrato('andamento')">Em andamento</button>
+                    </div>
+                    <div id="extrato-lista" class="extrato-list" aria-live="polite">
+                        <div class="extrato-loading"><i class="ph ph-spinner-gap"></i><span>Carregando seu extrato…</span></div>
+                    </div>
+                    <p class="extrato-demo-note"><i class="ph ph-info"></i> Esta carteira é uma demonstração. Os registros não representam transferências bancárias reais.</p>
+                </div>
+            </section>
+
+            <section id="screen-dna" class="screen bg-white">
+                <div class="bg-gray-50 p-6 border-b border-gray-100 sticky top-0 z-20 shadow-sm">
+                    <div class="flex justify-between items-end mb-4">
+                        <div>
+                            <h3 class="font-bold text-gray-800 text-sm flex items-center">
+                                Meta Master (Regra 10%)
+                            </h3>
+                            <p class="text-[10px] text-gray-500 font-medium mt-0.5" id="dna-resumo-meta">Calculando...</p>
+                        </div>
+                        <span id="dna-percent-meta" class="text-2xl font-display font-bold text-eqRed">0%</span>
+                    </div>
+                    
+                    <div class="w-full bg-gray-200 rounded-full h-3 mb-3 overflow-hidden shadow-inner">
+                        <div id="dna-progress-bar" class="bg-gradient-to-r from-eqOrange to-eqLightOrange h-full rounded-full transition-all duration-1000 ease-out w-0 relative">
+                            <div class="absolute top-0 right-0 bottom-0 left-0 bg-white/20"></div>
+                        </div>
+                    </div>
+                    
+                    <div id="dna-msg-box" class="p-3 rounded-xl border flex items-start space-x-2 bg-white shadow-sm transition-colors">
+                        <i id="dna-msg-icon" class="ph ph-info mt-0.5"></i>
+                        <p id="dna-msg-meta" class="text-[11px] font-medium leading-snug"></p>
+                    </div>
+                </div>
+
+                <div class="p-6 bg-white pb-40"> <!-- pb-40 garante espaçamento final generoso -->
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center"><i class="ph ph-users mr-1.5 text-lg text-gray-400"></i> Sua Família</h4>
+                        
+                        <!-- Botão Simulador -->
+                        <div class="flex items-center space-x-2">
+                            <span class="bg-gray-100 text-gray-600 text-[10px] font-bold px-2 py-1 rounded-md" id="dna-total-filhos-badge">Total: 0</span>
+                            <button onclick="adicionarFilhosSimulacao()" class="bg-eqOrange/10 text-eqOrange hover:bg-eqOrange/20 transition text-[10px] font-bold px-3 py-1 rounded-full flex items-center shadow-sm">
+                                <i class="ph ph-plus-circle mr-1 text-sm"></i> Simular
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4" id="dna-lista-filhos">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+            </section>
+            
+            <section id="screen-como-usar" class="screen bg-white p-6 pb-40">
+                <div class="bg-gradient-to-r from-orange-50 to-red-50 border-l-4 border-eqOrange p-5 rounded-r-2xl mb-8 shadow-sm">
+                    <h3 class="text-eqDarkRed font-bold mb-2 text-lg">O Futuro do Consumo</h3>
+                    <p class="text-sm text-gray-700 leading-relaxed font-medium">
+                        Muito mais que um app de descontos. Um ecossistema de bonificação por mérito (DNA) vitalício e transferível.
+                    </p>
+                </div>
+                
+                <h4 class="font-bold text-gray-800 mb-4 flex items-center uppercase tracking-wide text-xs"><i class="ph ph-star text-eqYellow mr-2 text-lg"></i> 5 formas de aproveitar:</h4>
+                <ul class="space-y-4 mb-8">
+                    <li class="flex items-center bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
+                        <div class="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-4 shrink-0 shadow-inner"><i class="ph ph-money text-xl"></i></div>
+                        <span class="text-sm font-medium text-gray-700">Renda Extra Mensal (Rede DNA)</span>
+                    </li>
+                    <li class="flex items-center bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
+                        <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-4 shrink-0 shadow-inner"><i class="ph ph-shopping-cart text-xl"></i></div>
+                        <span class="text-sm font-medium text-gray-700">Comprar como Visitante (Padrão)</span>
+                    </li>
+                    <li class="flex items-center bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
+                        <div class="w-10 h-10 rounded-full bg-orange-100 text-eqOrange flex items-center justify-center mr-4 shrink-0 shadow-inner"><i class="ph ph-tag text-xl"></i></div>
+                        <span class="text-sm font-medium text-gray-700">Descontos Grátis (Free - 10%)</span>
+                    </li>
+                    <li class="flex items-center bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
+                        <div class="w-10 h-10 rounded-full bg-red-100 text-eqRed flex items-center justify-center mr-4 shrink-0 shadow-inner"><i class="ph ph-crown text-xl"></i></div>
+                        <span class="text-sm font-medium text-gray-700">Descontos em Dobro (Vip - 20%)</span>
+                    </li>
+                    <li class="flex items-center bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
+                        <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center mr-4 shrink-0 shadow-inner"><i class="ph ph-storefront text-xl"></i></div>
+                        <span class="text-sm font-medium text-gray-700">Anunciar sua Empresa (Master)</span>
+                    </li>
+                </ul>
+            </section>
+        </main>
+
+        <nav id="bottom-nav" aria-label="Navegação principal" class="hidden absolute bottom-0 w-full glass-nav text-white/60 z-30 pb-[var(--safe-area-inset-bottom)]">
+            <div class="flex justify-around items-center h-[75px] px-2 w-full max-w-screen-md mx-auto">
+                <button onclick="navegarHome()" class="nav-btn flex-1 flex flex-col items-center justify-center h-full transition-all duration-300 relative group" data-target="home">
+                    <i class="ph ph-house text-[26px] mb-1 group-hover:scale-110 transition-transform"></i>
+                    <span class="text-[9px] font-bold tracking-widest uppercase mt-0.5">Home</span>
+                </button>
+                <button onclick="navegar('dna')" class="nav-btn flex-1 flex flex-col items-center justify-center h-full transition-all duration-300 relative group" data-target="dna">
+                    <i class="ph ph-users-three text-[26px] mb-1 group-hover:scale-110 transition-transform"></i>
+                    <span class="text-[9px] font-bold tracking-widest uppercase mt-0.5">DNA</span>
+                </button>
+                <button onclick="navegar('renda')" class="nav-btn flex-1 flex flex-col items-center justify-center h-full transition-all duration-300 relative group" data-target="renda">
+                    <i class="ph ph-wallet text-[26px] mb-1 group-hover:scale-110 transition-transform"></i>
+                    <span class="text-[9px] font-bold tracking-widest uppercase mt-0.5">Renda</span>
+                </button>
+                <button onclick="navegar('como-usar')" class="nav-btn flex-1 flex flex-col items-center justify-center h-full transition-all duration-300 relative group" data-target="como-usar">
+                    <i class="ph ph-device-mobile-camera text-[26px] mb-1 group-hover:scale-110 transition-transform"></i>
+                    <span class="text-[9px] font-bold tracking-widest uppercase mt-0.5">Guia</span>
+                </button>
+                <button onclick="mostrarMsgCustomizada('VIP', 'Funcionalidade de Upgrade VIP (20% de Desconto em tudo) estará disponível no próximo lançamento da plataforma.', 'ph-crown')" class="flex-1 flex flex-col items-center justify-center h-full text-white/40 hover:text-white transition-colors group">
+                    <i class="ph ph-crown text-[26px] mb-1 group-hover:scale-110 transition-transform"></i>
+                    <span class="text-[9px] font-bold tracking-widest uppercase mt-0.5">Seja VIP</span>
+                </button>
+            </div>
+            <div id="nav-indicator" class="absolute top-0 left-0 h-1 w-[20%] bg-eqYellow rounded-b-full transition-transform duration-300 cubic-bezier(0.4, 0, 0.2, 1) transform translate-x-0 shadow-[0_0_8px_rgba(241,196,15,0.8)]"></div>
+        </nav>
+        
+        <!-- Modal de Saque -->
+        <div id="modal-saque" role="dialog" aria-modal="true" aria-labelledby="saque-titulo" tabindex="-1" class="fixed inset-0 bg-black/70 z-[60] hidden flex-col items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300 opacity-0">
+            <div class="bg-white rounded-[2rem] p-8 w-full max-w-sm flex flex-col items-center text-center transform scale-95 transition-transform duration-300 shadow-2xl relative overflow-hidden" id="modal-saque-content">
+                
+                <!-- Estado 1: Processando -->
+                <div id="saque-estado-processando" class="w-full flex flex-col items-center">
+                    <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6 shadow-inner relative">
+                        <div class="absolute inset-0 rounded-full border-4 border-gray-100"></div>
+                        <div class="absolute inset-0 rounded-full border-4 border-eqOrange border-t-transparent animate-spin"></div>
+                        <i class="ph ph-paper-plane-tilt text-3xl text-eqOrange relative z-10"></i>
+                    </div>
+                    
+                    <h3 id="saque-titulo" class="text-xl font-display font-bold text-gray-800 mb-2">Processando solicitação</h3>
+                    <p class="text-xs text-gray-500 mb-8 font-medium">Registrando a solicitação simulada...</p>
+                    
+                    <div class="w-full bg-gray-100 rounded-full h-4 mb-2 overflow-hidden shadow-inner">
+                        <div id="saque-progress-bar" role="progressbar" aria-label="Progresso do registro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="bg-gradient-to-r from-eqOrange to-eqLightOrange h-full rounded-full transition-all duration-300 ease-out w-0 relative">
+                            <div class="absolute inset-0 bg-white/20 animate-pulse-slow"></div>
+                        </div>
+                    </div>
+                    <span id="saque-percent" class="text-sm font-bold text-eqRed">0%</span>
+                </div>
+
+                <!-- Estado 2: Sucesso -->
+                <div id="saque-estado-sucesso" class="w-full flex flex-col items-center hidden">
+                    <div class="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center mb-6 shadow-inner">
+                        <svg class="w-12 h-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" class="animate-draw-check"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-display font-bold text-green-600 mb-2">Sucesso!</h3>
+                    <p class="text-sm text-gray-600 mb-6 font-medium" id="saque-msg-sucesso">Transferência agendada com sucesso.</p>
+                    
+                    <button onclick="fecharModalSaque()" class="w-full bg-green-500 text-white font-bold py-3.5 rounded-xl shadow-[0_8px_20px_rgba(34,197,94,0.3)] hover:bg-green-600 transition-colors text-sm tracking-wide">
+                        ENTENDI
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-cupom" role="dialog" aria-modal="true" aria-labelledby="cupom-titulo" class="fixed inset-0 bg-black/70 z-[70] hidden flex-col items-center justify-center p-4 backdrop-blur-sm" onclick="if(event.target===this) fecharModalCupom()">
+            <form id="form-cupom" onsubmit="registrarCupom(event)" class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-floating">
+                <h2 id="cupom-titulo" class="font-display text-xl font-bold text-gray-800">Registrar cupom</h2>
+                <p class="text-xs text-gray-500 mt-2">Esta demonstração registra o código localmente; ela não consulta nem valida cupons reais.</p>
+                <label for="cupom-codigo" class="block text-xs font-bold text-gray-600 mt-5 mb-2">Código do cupom</label>
+                <input id="cupom-codigo" type="text" maxlength="100" autocomplete="off" required class="w-full rounded-xl border border-gray-200 p-3 text-gray-800 outline-none focus:border-eqOrange focus:ring-4 focus:ring-orange-100">
+                <p id="cupom-erro" role="alert" class="hidden text-xs text-red-600 mt-2"></p>
+                <div class="flex gap-3 mt-5">
+                    <button id="cupom-cancel" type="button" onclick="fecharModalCupom()" class="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-bold text-gray-700">Cancelar</button>
+                    <button id="cupom-submit" type="submit" class="flex-1 rounded-xl bg-eqRed py-3 text-sm font-bold text-white">Registrar</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Modal Genérico (Substitui alerts) -->
+        <div id="modal-oferta" role="dialog" aria-modal="true" aria-labelledby="detalhe-nome" class="fixed inset-0 bg-black/70 z-[70] hidden flex-col items-center justify-center p-4 backdrop-blur-sm" onclick="if(event.target===this) fecharDetalheOferta()">
+            <article class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-floating relative max-h-[90vh] overflow-y-auto">
+                <button type="button" aria-label="Fechar detalhes da oferta" onclick="fecharDetalheOferta()" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/40 text-white flex items-center justify-center"><i class="ph ph-x text-lg"></i></button>
+                <div class="h-48 bg-gray-100 relative"><img id="detalhe-img" class="w-full h-full object-cover" alt=""><div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div><h2 id="detalhe-nome" class="absolute bottom-4 left-5 right-5 font-display font-bold text-xl text-white"></h2></div>
+                <div class="p-5"><p id="detalhe-local" class="text-xs text-eqOrange font-bold mb-3"></p><p id="detalhe-descricao" class="text-sm text-gray-600 leading-relaxed"></p><p id="detalhe-nota" class="text-xs text-eqRed bg-red-50 rounded-xl p-3 mt-3 hidden"></p><h3 class="text-xs uppercase tracking-wider font-bold text-gray-400 mt-5 mb-2">Seus preços</h3><div class="grid grid-cols-3 gap-2 text-center" id="detalhe-precos"></div></div>
+            </article>
+        </div>
+
+        <!-- Modal Genérico (Substitui alerts) -->
+        <div id="modal-generico" role="dialog" aria-modal="true" aria-labelledby="modal-gen-titulo" aria-describedby="modal-gen-msg" class="fixed inset-0 bg-black/60 z-[70] hidden flex-col items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300 opacity-0" onclick="if(event.target===this) fecharMsgCustomizada()">
+            <div class="bg-white rounded-3xl p-6 w-full max-w-sm flex flex-col items-center text-center transform scale-95 transition-transform duration-300 shadow-floating">
+                <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4 shadow-inner">
+                    <i id="modal-gen-icon" class="ph ph-info text-3xl text-eqRed"></i>
+                </div>
+                <h3 id="modal-gen-titulo" class="text-lg font-display font-bold text-gray-800 mb-2">Aviso</h3>
+                <p id="modal-gen-msg" class="text-sm text-gray-600 mb-6 font-medium leading-relaxed"></p>
+                <button onclick="fecharMsgCustomizada()" class="w-full bg-gray-100 text-gray-800 font-bold py-3.5 rounded-xl hover:bg-gray-200 transition-colors text-sm tracking-wide">
+                    FECHAR
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="/app.js" defer></script>
+    <script src="/api.js" defer></script>
+</body>
+</html>

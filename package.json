@@ -1,0 +1,1 @@
+{"name":"euquerovantagens-validacoes-nr","version":"1.0.0","private":true,"description":"POC EuQuero Vantagens com frontend estático, API Node.js e SQLite","engines":{"node":">=22"},"scripts":{"start":"node src/server.js"}}

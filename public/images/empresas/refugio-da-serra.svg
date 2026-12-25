@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="title">
+<title id="title">Ilustração fictícia de Refúgio da Serra</title>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#316956"/><stop offset="1" stop-color="#efc36e"/></linearGradient><pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#fff" opacity=".16"/></pattern></defs>
+<rect width="960" height="420" fill="url(#bg)"/><rect width="960" height="420" fill="url(#dots)"/>
+<circle cx="784" cy="206" r="206" fill="#fff" opacity=".09"/><circle cx="789" cy="206" r="151" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+<path d="M0 355q150-62 292 0t284 0 284 0 284 0v65H0Z" fill="#172433" opacity=".12"/>
+<circle cx="815" cy="112" r="45" fill="#f6d17c"/><path d="m536 325 119-160 74 94 82-132 145 198Z" fill="#d9ead0"/><path d="m536 325 119-160 38 51-40 30-28-19-70 98Zm193-66 82-132 52 72-35-10-23 26-31-5-31 49Z" fill="#fff4df"/><path d="M536 325h420v34H536Z" fill="#235b51"/>
+<rect x="52" y="49" width="9" height="48" rx="4" fill="#fff" opacity=".74"/><text x="81" y="78" fill="#fff" font-family="Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="4" opacity=".8">MARCA FICTÍCIA</text>
+<text x="52" y="349" fill="#fff" font-family="Arial, sans-serif" font-size="28" font-weight="700">Refúgio da Serra</text>
+</svg>
