@@ -712,7 +712,7 @@ async function executarAcaoEmpresa(action) {
     }
 
     try {
-        const data = await api('/api/business/coupons/validate', {
+        const data = await api('/api/business/action', {
             method: 'POST',
             body: JSON.stringify({ action })
         });
@@ -765,7 +765,7 @@ async function registrarCupom(event) {
     button.textContent = 'Validando…';
     error.classList.add('hidden');
     try {
-        const data = await api('/api/business/action', {
+        const data = await api('/api/business/coupons/validate', {
             method: 'POST',
             body: JSON.stringify({ code })
         });
