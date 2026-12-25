@@ -145,6 +145,21 @@ db.exec(`
   );
   CREATE UNIQUE INDEX IF NOT EXISTS coupons_one_valid_per_user_offer
     ON coupons(user_id, offer_id) WHERE status = 'valid';
+  CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    subscription_id INTEGER REFERENCES subscriptions(id),
+    plan_id TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    provider TEXT NOT NULL DEFAULT 'simulated',
+    external_reference TEXT UNIQUE NOT NULL,
+    event_id TEXT UNIQUE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    paid_at TEXT,
+    refunded_at TEXT,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
   CREATE TABLE IF NOT EXISTS terms_acceptances (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -566,8 +581,77 @@ function validateBusinessOffer(data, user) {
 
 function requireActiveMaster(user) {
   if (user.type !== 'pj') throw new HttpError(403, 'Esta área está disponível para anunciantes Master.');
-  if (subscriptionFor(user.id)?.status !== 'active') {
+  if (!subscriptionIsActive(subscriptionFor(user.id))) {
     throw new HttpError(403, 'O plano Master está pendente de pagamento. Os anúncios serão liberados após a confirmação.');
+  }
+}
+
+function subscriptionIsActive(subscription) {
+  if (!subscription) return false;
+  if (subscription.status === 'active') return true;
+  return subscription.status === 'cancelled' && subscription.currentPeriodEnd &&
+    subscription.currentPeriodEnd >= saoPauloDate();
+}
+
+function paymentView(row) {
+  return {
+    id: row.id, plan: row.plan_id, amountCents: row.amount_cents, status: row.status,
+    provider: row.provider, externalReference: row.external_reference, eventId: row.event_id,
+    createdAt: row.created_at, paidAt: row.paid_at, refundedAt: row.refunded_at
+  };
+}
+
+function processSimulatedPaymentEvent({ paymentId, externalReference, eventId, status }) {
+  if (!['approved', 'refused', 'expired', 'refunded'].includes(status)) {
+    throw new HttpError(400, 'Status de pagamento simulado inválido.');
+  }
+  const cleanEventId = cleanText(eventId, 120);
+  if (!cleanEventId) throw new HttpError(400, 'Informe o identificador do evento.');
+  const already = db.prepare('SELECT * FROM payments WHERE event_id = ?').get(cleanEventId);
+  if (already) return { payment: paymentView(already), duplicate: true };
+  const payment = paymentId
+    ? db.prepare('SELECT * FROM payments WHERE id = ?').get(Number(paymentId))
+    : db.prepare('SELECT * FROM payments WHERE external_reference = ?').get(cleanText(externalReference, 120));
+  if (!payment) throw new HttpError(404, 'Pagamento não encontrado.');
+  if (payment.provider !== 'simulated') throw new HttpError(400, 'Este pagamento não é simulado.');
+  if (payment.status !== 'pending' && !(status === 'refunded' && payment.status === 'approved')) {
+    return { payment: paymentView(payment), duplicate: true };
+  }
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const raced = db.prepare('SELECT * FROM payments WHERE event_id = ?').get(cleanEventId);
+    if (raced) {
+      db.exec('COMMIT');
+      return { payment: paymentView(raced), duplicate: true };
+    }
+    db.prepare(`
+      UPDATE payments SET status = ?, event_id = ?, updated_at = CURRENT_TIMESTAMP,
+        paid_at = CASE WHEN ? = 'approved' THEN CURRENT_TIMESTAMP ELSE paid_at END,
+        refunded_at = CASE WHEN ? = 'refunded' THEN CURRENT_TIMESTAMP ELSE refunded_at END
+      WHERE id = ?
+    `).run(status, cleanEventId, status, status, payment.id);
+    if (status === 'approved') {
+      db.prepare(`
+        UPDATE subscriptions SET status = 'active', started_at = COALESCE(started_at, CURRENT_TIMESTAMP),
+          current_period_end = date('now', 'localtime', '+30 days'), payment_reference = ?,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(payment.external_reference, payment.subscription_id);
+    } else if (status === 'refunded') {
+      db.prepare(`
+        UPDATE subscriptions SET status = 'refunded', updated_at = CURRENT_TIMESTAMP WHERE id = ?
+      `).run(payment.subscription_id);
+    }
+    const updated = db.prepare('SELECT * FROM payments WHERE id = ?').get(payment.id);
+    db.exec('COMMIT');
+    return { payment: paymentView(updated), duplicate: false };
+  } catch (error) {
+    db.exec('ROLLBACK');
+    if (error.code === 'ERR_SQLITE_CONSTRAINT_UNIQUE') {
+      const raced = db.prepare('SELECT * FROM payments WHERE event_id = ?').get(cleanEventId);
+      if (raced) return { payment: paymentView(raced), duplicate: true };
+    }
+    throw error;
   }
 }
 
@@ -957,11 +1041,97 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { dashboard: dashboard(freshUser) }, { 'Set-Cookie': session.cookie });
   }
 
+  if (req.method === 'POST' && route === '/api/payments/simulated-webhook') {
+    if (process.env.PAYMENT_MODE && process.env.PAYMENT_MODE !== 'simulated') {
+      throw new HttpError(404, 'Webhook simulado desativado.');
+    }
+    const expectedSecret = process.env.SIMULATED_WEBHOOK_SECRET;
+    if (expectedSecret && req.headers['x-simulated-webhook-secret'] !== expectedSecret) {
+      throw new HttpError(401, 'Assinatura do webhook simulado inválida.');
+    }
+    const result = processSimulatedPaymentEvent({
+      paymentId: data.paymentId,
+      externalReference: data.externalReference,
+      eventId: data.eventId,
+      status: cleanText(data.status, 30)
+    });
+    return sendJson(res, 200, { ok: true, duplicate: result.duplicate, payment: result.payment });
+  }
+
   const user = currentUser(req);
   if (!user) return sendJson(res, 401, { error: 'Faça login para continuar.' });
 
   if (req.method === 'GET' && route === '/api/dashboard') {
     return sendJson(res, 200, { dashboard: dashboard(user) });
+  }
+
+  if (req.method === 'GET' && route === '/api/payments') {
+    const payments = db.prepare('SELECT * FROM payments WHERE user_id = ? ORDER BY id DESC').all(user.id).map(paymentView);
+    return sendJson(res, 200, { payments, subscription: subscriptionFor(user.id), simulated: true });
+  }
+
+  if (req.method === 'POST' && route === '/api/checkout') {
+    const planId = cleanText(data.plan, 20).toLowerCase();
+    if (!['vip', 'master'].includes(planId)) throw new HttpError(400, 'Escolha VIP ou Master para assinar.');
+    if ((planId === 'vip' && user.type !== 'pf') || (planId === 'master' && user.type !== 'pj')) {
+      throw new HttpError(403, 'Este plano não corresponde ao tipo da sua conta.');
+    }
+    const plan = db.prepare('SELECT * FROM plans WHERE id = ?').get(planId);
+    let subscription = db.prepare('SELECT * FROM subscriptions WHERE user_id = ? AND plan_id = ?').get(user.id, planId);
+    if (!subscription) {
+      const result = db.prepare(`
+        INSERT INTO subscriptions(user_id, plan_id, status) VALUES (?, ?, 'pending_payment')
+      `).run(user.id, planId);
+      subscription = db.prepare('SELECT * FROM subscriptions WHERE id = ?').get(result.lastInsertRowid);
+    }
+    if (subscriptionIsActive(subscriptionFor(user.id)) && subscription.plan_id === planId && subscription.status === 'active') {
+      throw new HttpError(409, 'Sua assinatura já está ativa.');
+    }
+    const existingPending = db.prepare(`
+      SELECT * FROM payments WHERE user_id = ? AND plan_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1
+    `).get(user.id, planId);
+    if (existingPending) return sendJson(res, 200, { payment: paymentView(existingPending), simulated: true, reused: true });
+    const externalReference = `sim_${crypto.randomBytes(12).toString('hex')}`;
+    const result = db.prepare(`
+      INSERT INTO payments(user_id, subscription_id, plan_id, amount_cents, provider, external_reference)
+      VALUES (?, ?, ?, ?, 'simulated', ?)
+    `).run(user.id, subscription.id, planId, plan.price_cents, externalReference);
+    const payment = db.prepare('SELECT * FROM payments WHERE id = ?').get(result.lastInsertRowid);
+    return sendJson(res, 201, { payment: paymentView(payment), simulated: true, reused: false });
+  }
+
+  const simulateMatch = route.match(/^\/api\/payments\/(\d+)\/simulate$/);
+  if (req.method === 'POST' && simulateMatch) {
+    const payment = db.prepare('SELECT * FROM payments WHERE id = ? AND user_id = ?').get(Number(simulateMatch[1]), user.id);
+    if (!payment) throw new HttpError(404, 'Pagamento não encontrado na sua conta.');
+    const outcome = cleanText(data.outcome, 30);
+    const result = processSimulatedPaymentEvent({
+      paymentId: payment.id,
+      eventId: cleanText(data.eventId, 120) || `sim-event-${payment.id}-${outcome}`,
+      status: outcome
+    });
+    const freshUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    return sendJson(res, 200, {
+      payment: result.payment, duplicate: result.duplicate, simulated: true,
+      dashboard: dashboard(freshUser)
+    });
+  }
+
+  if (req.method === 'POST' && route === '/api/subscriptions/cancel') {
+    const subscription = subscriptionFor(user.id);
+    if (!subscription || !['vip', 'master'].includes(subscription.planId)) {
+      throw new HttpError(400, 'Você não tem uma assinatura paga para cancelar.');
+    }
+    if (!subscriptionIsActive(subscription)) throw new HttpError(409, 'Sua assinatura não está ativa.');
+    db.prepare(`
+      UPDATE subscriptions SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ? AND plan_id = ?
+    `).run(user.id, subscription.planId);
+    const freshUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    return sendJson(res, 200, {
+      message: 'Assinatura cancelada. O acesso continua até o fim do período já pago.',
+      dashboard: dashboard(freshUser)
+    });
   }
 
   const redeemMatch = route.match(/^\/api\/offers\/(\d+)\/redeem$/);
@@ -989,7 +1159,7 @@ async function handleApi(req, res, url) {
       if (issued >= offer.quantity_total) throw new HttpError(409, 'Os cupons desta promoção se esgotaram.');
     }
     const subscription = subscriptionFor(user.id);
-    const effectivePlan = subscription?.planId === 'vip' && subscription.status === 'active' ? 'vip' : 'free';
+    const effectivePlan = subscription?.planId === 'vip' && subscriptionIsActive(subscription) ? 'vip' : 'free';
     const priceLabel = effectivePlan === 'vip' ? offer.price_vip : offer.price_free;
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let coupon = null;
@@ -1036,7 +1206,7 @@ async function handleApi(req, res, url) {
 
   if (req.method === 'POST' && route === '/api/business/coupons/validate') {
     if (user.type !== 'pj') throw new HttpError(403, 'A validação está disponível para anunciantes Master.');
-    if (subscriptionFor(user.id)?.status !== 'active') {
+    if (!subscriptionIsActive(subscriptionFor(user.id))) {
       throw new HttpError(403, 'O plano Master está pendente de pagamento. A validação será liberada após a confirmação.');
     }
     refreshExpiredCoupons();
@@ -1234,7 +1404,7 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'POST' && route === '/api/business/action') {
-    if (subscriptionFor(user.id)?.status !== 'active') {
+    if (!subscriptionIsActive(subscriptionFor(user.id))) {
       throw new HttpError(403, 'O plano Master está pendente de pagamento. As ações de anunciante serão liberadas após a confirmação.');
     }
     if (user.type !== 'pj') throw new HttpError(403, 'Ação disponível para empresas.');

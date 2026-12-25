@@ -1,6 +1,6 @@
 # EuQuero Vantagens — POC
 
-Aplicação separada em frontend estático (HTML, CSS e JavaScript sem framework) e API Node.js com SQLite. As Fases 1, 2, 3 e 4 do plano de ajustes aplicam a identidade roxa e laranja dos layouts, home com busca e distância, categorias, planos, rodapé institucional cadastros completos por plano, resgate de ofertas, cupons por status e anúncios Master. O CSS de utilitários compilado fica em `public/styles.css` e os ajustes do produto em `public/site.css`.
+Aplicação separada em frontend estático (HTML, CSS e JavaScript sem framework) e API Node.js com SQLite. As Fases 1, 2, 3, 4 e 5 do plano de ajustes aplicam a identidade roxa e laranja dos layouts, home com busca e distância, categorias, planos, rodapé institucional cadastros completos por plano, resgate de ofertas, cupons por status, anúncios Master e checkout simulado. O CSS de utilitários compilado fica em `public/styles.css` e os ajustes do produto em `public/site.css`.
 
 ## Executar localmente
 
@@ -37,12 +37,14 @@ Os dados são semeados uma vez e permanecem no SQLite. Use um banco limpo para r
 - `POST /api/offers/:id/redeem`, `GET /api/coupons?status=all|valid|redeemed|expired`
 - `POST /api/business/coupons/validate`
 - `GET/POST /api/business/offers`, `PUT/DELETE /api/business/offers/:id`
+- `GET /api/payments`, `POST /api/checkout`, `POST /api/payments/:id/simulate`
+- `POST /api/payments/simulated-webhook`, `POST /api/subscriptions/cancel`
 - `GET /api/transfers` (extrato privado dos saques e resumo de valores/status)
 - `POST /api/dna/simulate`
 - `POST /api/transfers` (valida senha e saldo liberado e registra uma solicitação simulada em transação SQLite; não movimenta dinheiro)
 - `GET /api/business/summary`, `POST /api/business/action`
 
-A sessão é mantida por cookie `HttpOnly`, `SameSite=Strict`, com token aleatório armazenado em hash no banco. Senhas usam scrypt e salt aleatório por conta; contas criadas por versões anteriores têm o hash atualizado no próximo login. O cadastro separa Visitante, Free, VIP e Master; valida CPF/CNPJ, dados de contato e endereço, senha repetida e aceite do Manual de Normas e do contrato. Free nasce ativo. VIP e Master nascem com assinatura `pending_payment`, sem cobrança, até a integração de pagamento da Fase 5.
+A sessão é mantida por cookie `HttpOnly`, `SameSite=Strict`, com token aleatório armazenado em hash no banco. Senhas usam scrypt e salt aleatório por conta; contas criadas por versões anteriores têm o hash atualizado no próximo login. O cadastro separa Visitante, Free, VIP e Master; valida CPF/CNPJ, dados de contato e endereço, senha repetida e aceite do Manual de Normas e do contrato. Free nasce ativo. VIP e Master nascem com assinatura `pending_payment`. A Fase 5 traz checkout simulado, sem cartão e sem cobrança real, com aprovação/recusa, histórico, cancelamento e webhook simulado idempotente.
 
 O resgate gera voucher único por cliente e oferta enquanto ele estiver válido. O Master valida o código uma única vez; cupons vencidos ou já resgatados são recusados. Master ativo cria, atualiza e arquiva os próprios anúncios; arquivar preserva o histórico de cupons. O saque continua sendo uma demonstração local e a carteira não se conecta a bancos. A conta de demonstração com saque liberado já inclui quatro registros fictícios no extrato; os valores foram descontados do saldo inicial apenas uma vez.
 

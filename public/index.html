@@ -40,6 +40,9 @@
                 <a href="#" onclick="navegar('cupons'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-ticket text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Meus cupons</span>
                 </a>
+                <a href="#" onclick="navegar('assinatura'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-credit-card text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Assinatura</span>
+                </a>
                 <a href="#" onclick="navegar('perfil'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-user-circle text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Meu Perfil</span>
                 </a>
@@ -596,6 +599,18 @@
                     </div>
                     <div id="coupons-summary" class="coupons-summary"></div>
                     <div id="coupons-list" class="coupons-list" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <section id="screen-assinatura" class="screen subscription-screen">
+                <div class="subscription-wrap">
+                    <p class="coupons-eyebrow">EuQuero Vantagens</p>
+                    <h2>Minha assinatura</h2>
+                    <div class="subscription-simulated"><strong>Checkout simulado.</strong> Nenhum cartão é pedido e nenhuma cobrança real é feita nesta etapa.</div>
+                    <article id="subscription-current" class="subscription-current"></article>
+                    <div id="subscription-actions" class="subscription-actions"></div>
+                    <h3>Histórico de cobranças</h3>
+                    <div id="payments-list" class="payments-list" aria-live="polite"></div>
                 </div>
             </section>
 

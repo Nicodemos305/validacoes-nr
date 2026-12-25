@@ -251,6 +251,8 @@ Campos do layout:
 
 ## Fase 5 — Pagamento e assinatura
 
+Status em 25/12/2026: implementada com checkout simulado aprovado por Felipe, estados de pagamento, histórico, cancelamento com acesso até o fim do período e webhook simulado idempotente. Gateway real continua pendente de escolha.
+
 ### Escopo
 
 - Checkout VIP de R$ 29,99/mês.

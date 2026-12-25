@@ -262,6 +262,7 @@ async function realizarCadastro(event) {
         else renderizarMenuPJ();
         navegarAposAutenticacao();
         const pending = usuarioLogado.subscriptionStatus === 'pending_payment';
+        if (pending) navegar('assinatura');
         mostrarMsgCustomizada(
             pending ? 'Cadastro criado' : 'Conta criada',
             pending
@@ -475,6 +476,92 @@ function filtrarCupons(status) {
     carregarCupons(status);
 }
 
+function formatarMoeda(cents) {
+    return (Number(cents || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function rotuloStatusPagamento(status) {
+    return { pending: 'Pendente', approved: 'Aprovado', refused: 'Recusado', cancelled: 'Cancelado', expired: 'Vencido', refunded: 'Reembolsado' }[status] || status;
+}
+
+async function carregarAssinatura() {
+    const current = document.getElementById('subscription-current');
+    const actions = document.getElementById('subscription-actions');
+    const list = document.getElementById('payments-list');
+    if (!current || !actions || !list || !usuarioLogado) return;
+    current.innerHTML = 'Carregando assinatura...';
+    try {
+        const data = await api('/api/payments');
+        const sub = data.subscription;
+        const statusLabels = { active: 'Ativa', pending_payment: 'Pendente de pagamento', cancelled: 'Cancelada, acesso até o fim do período', refunded: 'Reembolsada' };
+        current.innerHTML = `
+            <span class="coupon-status">${escaparHTML(statusLabels[sub?.status] || sub?.status || 'Sem assinatura')}</span>
+            <h3>Plano ${escaparHTML(sub?.planName || usuarioLogado.planName || 'Free')}</h3>
+            <p>${sub?.priceCents ? formatarMoeda(sub.priceCents) + ' por mês' : 'Sem mensalidade'}${sub?.currentPeriodEnd ? ` · período até ${formatarDataCurta(sub.currentPeriodEnd)}` : ''}</p>`;
+        const pendingPayment = data.payments.find(payment => payment.status === 'pending');
+        const paidPlan = usuarioLogado.type === 'pj' ? 'master' : 'vip';
+        const canCheckout = sub?.planId !== paidPlan || sub?.status !== 'active';
+        actions.innerHTML = `
+            ${pendingPayment ? `
+                <article class="subscription-checkout">
+                    <h3>Pagamento simulado pendente</h3>
+                    <p>${formatarMoeda(pendingPayment.amountCents)} · referência ${escaparHTML(pendingPayment.externalReference)}</p>
+                    <div>
+                        <button type="button" class="is-approve" onclick="simularPagamento(${Number(pendingPayment.id)}, 'approved')">Simular aprovação</button>
+                        <button type="button" class="is-refuse" onclick="simularPagamento(${Number(pendingPayment.id)}, 'refused')">Simular recusa</button>
+                    </div>
+                </article>` : canCheckout ? `<button type="button" class="ads-new-button" onclick="iniciarCheckoutSimulado()">Assinar ${paidPlan.toUpperCase()} no checkout simulado</button>` : ''}
+            ${sub?.status === 'active' && ['vip','master'].includes(sub.planId) ? '<button type="button" class="subscription-cancel" onclick="cancelarAssinatura()">Cancelar assinatura</button>' : ''}`;
+        list.innerHTML = data.payments.length ? data.payments.map(payment => `
+            <article class="payment-card">
+                <div><strong>${formatarMoeda(payment.amountCents)}</strong><span>Plano ${escaparHTML(payment.plan.toUpperCase())} · ${formatarDataCurta(payment.createdAt)}</span></div>
+                <span class="coupon-status">${rotuloStatusPagamento(payment.status)}</span>
+                <small>${escaparHTML(payment.externalReference)} · provedor simulado</small>
+            </article>`).join('') : '<div class="coupons-empty">Nenhuma cobrança registrada.</div>';
+    } catch (error) {
+        current.innerHTML = escaparHTML(error.message);
+    }
+}
+
+async function iniciarCheckoutSimulado() {
+    try {
+        const plan = usuarioLogado.type === 'pj' ? 'master' : 'vip';
+        await api('/api/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
+        await carregarAssinatura();
+    } catch (error) {
+        mostrarMsgCustomizada('Checkout simulado', error.message, 'ph-warning-circle');
+    }
+}
+
+async function simularPagamento(paymentId, outcome) {
+    try {
+        const data = await api(`/api/payments/${Number(paymentId)}/simulate`, {
+            method: 'POST', body: JSON.stringify({ outcome })
+        });
+        aplicarResumo(data.dashboard);
+        await carregarAssinatura();
+        mostrarMsgCustomizada(
+            outcome === 'approved' ? 'Pagamento simulado aprovado' : 'Pagamento simulado recusado',
+            outcome === 'approved' ? 'Seu plano foi liberado por 30 dias nesta simulação.' : 'Seu plano não foi liberado. Você pode gerar um novo checkout simulado.',
+            outcome === 'approved' ? 'ph-check-circle' : 'ph-warning-circle'
+        );
+    } catch (error) {
+        mostrarMsgCustomizada('Erro na simulação', error.message, 'ph-warning-circle');
+    }
+}
+
+async function cancelarAssinatura() {
+    if (!window.confirm('Cancelar a assinatura? O acesso continua até o fim do período já pago.')) return;
+    try {
+        const data = await api('/api/subscriptions/cancel', { method: 'POST', body: '{}' });
+        aplicarResumo(data.dashboard);
+        await carregarAssinatura();
+        mostrarMsgCustomizada('Assinatura cancelada', data.message, 'ph-check-circle');
+    } catch (error) {
+        mostrarMsgCustomizada('Erro', error.message, 'ph-warning-circle');
+    }
+}
+
 async function executarAcaoEmpresa(action) {
     if (action === 'profile') {
         navegar('perfil');
@@ -482,6 +569,10 @@ async function executarAcaoEmpresa(action) {
     }
     if (action === 'coupon') {
         abrirModalCupom();
+        return;
+    }
+    if (action === 'subscription') {
+        navegar('assinatura');
         return;
     }
     if (action === 'ads') {
@@ -741,7 +832,7 @@ function renderizarMenuPJ() {
         ['ph-plus-circle', 'Novo Anúncio', 'text-green-600', 'bg-green-50', 'new-ad'],
         ['ph-pencil-simple', 'Perfil', 'text-gray-700', 'bg-white border border-gray-200', 'profile'],
         ['ph-chart-line-up', 'Relatórios', 'text-green-600', 'bg-green-50', 'report'],
-        ['ph-headset', 'Suporte', 'text-gray-700', 'bg-white border border-gray-200', 'support']
+        ['ph-credit-card', 'Assinatura', 'text-gray-700', 'bg-white border border-gray-200', 'subscription']
     ];
     document.getElementById('pj-menu-grid').innerHTML = items.map(([icon, label, color, background, action]) => `
         <button type="button" data-action="${action}" onclick="executarAcaoEmpresa('${action}')" class="bg-white rounded-3xl shadow-card p-5 flex flex-col items-center justify-center aspect-square relative active:scale-95 transition-transform cursor-pointer border border-transparent hover:border-gray-100">

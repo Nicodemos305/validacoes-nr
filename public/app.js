@@ -52,7 +52,7 @@ let ofertasDB = [];
         }
 
         function navegar(rotaId) {
-            if (!usuarioLogado && ['menu-pj','renda','extrato','dna','perfil','configuracoes','cupons','anuncios'].includes(rotaId)) {
+            if (!usuarioLogado && ['menu-pj','renda','extrato','dna','perfil','configuracoes','cupons','anuncios','assinatura'].includes(rotaId)) {
                 rotaDepoisDoLogin = rotaId;
                 rotaId = 'login';
             }
@@ -101,7 +101,8 @@ let ofertasDB = [];
                     'dna': 'Sua Família DNA',
                     'como-usar': 'Como usar',
                     'cupons': 'Meus cupons',
-                    'anuncios': 'Meus anúncios'
+                    'anuncios': 'Meus anúncios',
+                    'assinatura': 'Minha assinatura'
                     ,'perfil': 'Meu Perfil'
                     ,'configuracoes': 'Configurações'
                 };
@@ -113,6 +114,7 @@ let ofertasDB = [];
             popularTela(rotaId);
             if (rotaId === 'cupons') carregarCupons();
             if (rotaId === 'anuncios') carregarAnuncios();
+            if (rotaId === 'assinatura') carregarAssinatura();
             
             // Rola para o topo sempre que trocar de tela
             const contentArea = document.querySelector('.content-area');

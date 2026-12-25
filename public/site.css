@@ -438,3 +438,23 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible { 
     .ad-card img { height:7.5rem; }
     .ad-form-actions { grid-template-columns:auto minmax(0,1fr); }
 }
+
+/* Fase 5: checkout simulado e assinatura. */
+.subscription-screen { background:var(--eq-gray); overflow-y:auto; padding:1.5rem 1rem 8rem; }
+.subscription-wrap { max-width:920px; margin:0 auto; }
+.subscription-wrap h2 { margin:.25rem 0 1rem; color:var(--eq-purple-900); font-family:Montserrat,Inter,sans-serif; font-size:2rem; }
+.subscription-wrap h3 { color:var(--eq-purple-900); }
+.subscription-simulated { padding:1rem; border-left:4px solid var(--eq-orange); background:#fff4e8; color:#5f4326; line-height:1.5; }
+.subscription-current,.subscription-checkout,.payment-card { margin-top:1rem; padding:1.1rem; border:1px solid #e3d9ef; border-radius:1.1rem; background:white; }
+.subscription-current h3 { margin:.65rem 0 .3rem; font-size:1.4rem; }
+.subscription-current p,.subscription-checkout p,.payment-card span,.payment-card small { color:#6b5a82; }
+.subscription-actions { display:grid; gap:.85rem; margin:1rem 0 1.5rem; }
+.subscription-checkout { margin:0; }
+.subscription-checkout div { display:flex; flex-wrap:wrap; gap:.65rem; margin-top:1rem; }
+.subscription-checkout button,.subscription-cancel { padding:.8rem 1rem; border:0; border-radius:.7rem; font-weight:900; }
+.subscription-checkout .is-approve { background:#16803c; color:white; }
+.subscription-checkout .is-refuse,.subscription-cancel { background:white; color:#a4161a; border:1px solid #f2c4c4; }
+.payments-list { display:grid; gap:.75rem; }
+.payment-card { display:grid; gap:.45rem; margin:0; }
+.payment-card div { display:flex; justify-content:space-between; gap:1rem; }
+.payment-card strong { color:var(--eq-purple-900); font-family:Montserrat,Inter,sans-serif; }
