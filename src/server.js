@@ -170,7 +170,21 @@ for (const [column, definition] of [
   ['weekdays', "TEXT NOT NULL DEFAULT '0,1,2,3,4,5,6'"],
   ['holiday', 'INTEGER NOT NULL DEFAULT 1'],
   ['quantity_total', 'INTEGER'],
-  ['status', "TEXT NOT NULL DEFAULT 'active'"]
+  ['status', "TEXT NOT NULL DEFAULT 'active'"],
+  ['title', 'TEXT'],
+  ['discount_percent', 'REAL'],
+  ['ethical_restriction', 'INTEGER NOT NULL DEFAULT 0'],
+  ['online_service', 'INTEGER NOT NULL DEFAULT 0'],
+  ['delivery', 'INTEGER NOT NULL DEFAULT 0'],
+  ['complement', 'TEXT'],
+  ['city', 'TEXT'],
+  ['state', 'TEXT'],
+  ['country', "TEXT NOT NULL DEFAULT 'Brasil'"],
+  ['regulation', 'TEXT'],
+  ['contact_channels', 'TEXT'],
+  ['opening_hours', 'TEXT'],
+  ['created_at', 'TEXT'],
+  ['updated_at', 'TEXT']
 ]) {
   if (!offerColumns.includes(column)) db.exec(`ALTER TABLE offers ADD COLUMN ${column} ${definition}`);
 }
@@ -477,6 +491,86 @@ function saoPauloDate() {
   }).format(new Date());
 }
 
+function businessOfferView(row) {
+  const today = saoPauloDate();
+  const current = row.status === 'active' && (!row.valid_from || row.valid_from <= today) && (!row.valid_until || row.valid_until >= today);
+  return {
+    id: row.id, ownerUserId: row.owner_user_id, name: row.name, title: row.title || row.name,
+    description: row.description, neighborhood: row.neighborhood, distance: row.distance,
+    priceVisitor: row.price_visitor, priceFree: row.price_free, priceVip: row.price_vip,
+    image: row.image, note: row.note, category: row.category, validFrom: row.valid_from,
+    validUntil: row.valid_until, weekdays: String(row.weekdays || '').split(',').filter(Boolean).map(Number),
+    holiday: Boolean(row.holiday), quantityTotal: row.quantity_total, status: row.status, current,
+    discountPercent: row.discount_percent, ethicalRestriction: Boolean(row.ethical_restriction),
+    onlineService: Boolean(row.online_service), delivery: Boolean(row.delivery),
+    complement: row.complement, city: row.city, state: row.state, country: row.country,
+    regulation: row.regulation, contactChannels: row.contact_channels, openingHours: row.opening_hours,
+    couponsValid: row.coupons_valid || 0, couponsRedeemed: row.coupons_redeemed || 0,
+    couponsExpired: row.coupons_expired || 0
+  };
+}
+
+function validateBusinessOffer(data, user) {
+  const category = cleanText(data.category, 40);
+  if (!categories.some(item => item.id === category && item.id !== 'todos')) {
+    throw new HttpError(400, 'Escolha uma categoria válida para o anúncio.');
+  }
+  const validFrom = cleanText(data.validFrom, 10);
+  const validUntil = cleanText(data.validUntil, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(validFrom) || !/^\d{4}-\d{2}-\d{2}$/.test(validUntil) || validUntil < validFrom) {
+    throw new HttpError(400, 'Informe datas inicial e final válidas para a promoção.');
+  }
+  const weekdays = Array.isArray(data.weekdays) ? [...new Set(data.weekdays.map(Number))] : [];
+  if (!weekdays.length || weekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) {
+    throw new HttpError(400, 'Escolha pelo menos um dia da semana para a promoção.');
+  }
+  const quantityTotal = data.quantityTotal === '' || data.quantityTotal === null || data.quantityTotal === undefined
+    ? null : Number(data.quantityTotal);
+  if (quantityTotal !== null && (!Number.isInteger(quantityTotal) || quantityTotal < 1 || quantityTotal > 1000000)) {
+    throw new HttpError(400, 'Informe uma quantidade válida de cupons ou deixe em branco.');
+  }
+  const discountPercent = data.discountPercent === '' || data.discountPercent === null || data.discountPercent === undefined
+    ? null : Number(data.discountPercent);
+  if (discountPercent !== null && (!Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 100)) {
+    throw new HttpError(400, 'Informe um percentual de desconto entre 0 e 100.');
+  }
+  const state = cleanText(data.state, 2).toUpperCase();
+  if (state && !/^[A-Z]{2}$/.test(state)) throw new HttpError(400, 'Informe a UF com 2 letras.');
+  const image = validUrl(data.image, 'a foto do produto') || '/images/empresas/d-friends.svg';
+  const categoryIcon = categories.find(item => item.id === category)?.icon || 'ph-storefront';
+  return {
+    name: requiredText(data.name || user.name, 'o nome do anunciante', 120),
+    title: requiredText(data.title, 'o nome do produto ou serviço', 160),
+    description: requiredText(data.description, 'a descrição do anúncio', 500),
+    neighborhood: requiredText(data.neighborhood, 'o bairro da promoção', 100),
+    distance: optionalText(data.distance, 30) || 'Consulte',
+    priceVisitor: requiredText(data.priceVisitor, 'o preço ou desconto do Visitante', 60),
+    priceFree: requiredText(data.priceFree, 'o preço ou desconto Free', 60),
+    priceVip: requiredText(data.priceVip, 'o preço ou desconto VIP', 60),
+    image, fallbackIcon: categoryIcon,
+    note: optionalText(data.note, 300), category,
+    validFrom, validUntil, weekdays: weekdays.sort().join(','),
+    holiday: data.holiday === true ? 1 : 0, quantityTotal,
+    discountPercent,
+    ethicalRestriction: data.ethicalRestriction === true ? 1 : 0,
+    onlineService: data.onlineService === true ? 1 : 0,
+    delivery: data.delivery === true ? 1 : 0,
+    complement: optionalText(data.complement, 160),
+    city: optionalText(data.city, 100), state: state || null,
+    country: optionalText(data.country, 60) || 'Brasil',
+    regulation: optionalText(data.regulation, 1000),
+    contactChannels: optionalText(data.contactChannels, 500),
+    openingHours: optionalText(data.openingHours, 500)
+  };
+}
+
+function requireActiveMaster(user) {
+  if (user.type !== 'pj') throw new HttpError(403, 'Esta área está disponível para anunciantes Master.');
+  if (subscriptionFor(user.id)?.status !== 'active') {
+    throw new HttpError(403, 'O plano Master está pendente de pagamento. Os anúncios serão liberados após a confirmação.');
+  }
+}
+
 function cleanText(value, maxLength = 200) {
   const text = String(value ?? '').trim().replace(/\s+/g, ' ');
   return text.slice(0, maxLength);
@@ -624,7 +718,7 @@ function getOfferCounts() {
 async function handleApi(req, res, url) {
   const route = url.pathname;
 
-  if (req.method === 'POST') {
+  if (['POST', 'PUT', 'DELETE'].includes(req.method)) {
     const contentTypeHeader = String(req.headers['content-type'] || '').toLowerCase();
     if (!contentTypeHeader.startsWith('application/json')) {
       throw new HttpError(415, 'Esta rota aceita apenas JSON.');
@@ -656,8 +750,8 @@ async function handleApi(req, res, url) {
         price_visitor AS priceVis, price_vip AS priceVip, price_free AS priceFree,
         image AS img, fallback_icon AS fallbackIcon, note, category AS cat,
         owner_user_id AS ownerUserId, valid_from AS validFrom, valid_until AS validUntil,
-        weekdays, holiday, quantity_total AS quantityTotal, status
-      FROM offers WHERE (category = ? OR ? = 'todos') AND status = 'active' ORDER BY id
+        weekdays, holiday, quantity_total AS quantityTotal, status, title, discount_percent AS discountPercent, ethical_restriction AS ethicalRestriction, online_service AS onlineService, delivery, city, state, regulation, contact_channels AS contactChannels, opening_hours AS openingHours
+      FROM offers WHERE (category = ? OR ? = 'todos') AND status = 'active' AND (valid_from IS NULL OR valid_from <= date('now', 'localtime')) AND (valid_until IS NULL OR valid_until >= date('now', 'localtime')) ORDER BY id
     `).all(category, category);
     return sendJson(res, 200, { categories, offers: rows, counts: getOfferCounts() });
   }
@@ -675,11 +769,11 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true }, { 'Set-Cookie': clearSessionCookie() });
   }
 
-  if (req.method !== 'GET' && req.method !== 'POST') {
+  if (!['GET', 'POST', 'PUT', 'DELETE'].includes(req.method)) {
     throw new HttpError(405, 'Método não permitido.');
   }
 
-  const data = req.method === 'POST' ? await readJsonBody(req) : {};
+  const data = ['POST', 'PUT', 'DELETE'].includes(req.method) ? await readJsonBody(req) : {};
 
   if (req.method === 'POST' && route === '/api/register') {
     const planId = cleanText(data.plan || (data.type === 'pj' ? 'master' : 'free'), 20).toLowerCase();
@@ -982,6 +1076,77 @@ async function handleApi(req, res, url) {
       pendingCount: result.pendingCount + (['agendado', 'processando'].includes(transfer.status) ? 1 : 0)
     }), { count: 0, totalCents: 0, pendingCount: 0 });
     return sendJson(res, 200, { transfers, summary });
+  }
+
+  if (req.method === 'GET' && route === '/api/business/offers') {
+    requireActiveMaster(user);
+    refreshExpiredCoupons();
+    const filter = url.searchParams.get('status') || 'all';
+    if (!['all', 'current', 'ended'].includes(filter)) throw new HttpError(400, 'Filtro de anúncios inválido.');
+    const rows = db.prepare(`
+      SELECT o.*,
+        SUM(CASE WHEN c.status = 'valid' THEN 1 ELSE 0 END) AS coupons_valid,
+        SUM(CASE WHEN c.status = 'redeemed' THEN 1 ELSE 0 END) AS coupons_redeemed,
+        SUM(CASE WHEN c.status = 'expired' THEN 1 ELSE 0 END) AS coupons_expired
+      FROM offers o LEFT JOIN coupons c ON c.offer_id = o.id
+      WHERE o.owner_user_id = ? AND o.status != 'archived'
+      GROUP BY o.id ORDER BY o.id DESC
+    `).all(user.id).map(businessOfferView);
+    const offers = rows.filter(offer => filter === 'all' || (filter === 'current' ? offer.current : !offer.current));
+    return sendJson(res, 200, {
+      offers,
+      counts: { current: rows.filter(offer => offer.current).length, ended: rows.filter(offer => !offer.current).length }
+    });
+  }
+
+  if (req.method === 'POST' && route === '/api/business/offers') {
+    requireActiveMaster(user);
+    const offer = validateBusinessOffer(data, user);
+    const result = db.prepare(`
+      INSERT INTO offers(
+        name, description, neighborhood, distance, price_visitor, price_vip, price_free, image,
+        fallback_icon, note, category, owner_user_id, valid_from, valid_until, weekdays, holiday,
+        quantity_total, status, title, discount_percent, ethical_restriction, online_service, delivery,
+        complement, city, state, country, regulation, contact_channels, opening_hours, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    `).run(offer.name, offer.description, offer.neighborhood, offer.distance, offer.priceVisitor,
+      offer.priceVip, offer.priceFree, offer.image, offer.fallbackIcon, offer.note, offer.category,
+      user.id, offer.validFrom, offer.validUntil, offer.weekdays, offer.holiday, offer.quantityTotal,
+      offer.title, offer.discountPercent, offer.ethicalRestriction, offer.onlineService, offer.delivery,
+      offer.complement, offer.city, offer.state, offer.country, offer.regulation, offer.contactChannels,
+      offer.openingHours);
+    const row = db.prepare('SELECT * FROM offers WHERE id = ?').get(result.lastInsertRowid);
+    return sendJson(res, 201, { offer: businessOfferView(row) });
+  }
+
+  const businessOfferMatch = route.match(/^\/api\/business\/offers\/(\d+)$/);
+  if (businessOfferMatch && ['PUT', 'DELETE'].includes(req.method)) {
+    requireActiveMaster(user);
+    const existing = db.prepare('SELECT * FROM offers WHERE id = ?').get(Number(businessOfferMatch[1]));
+    if (!existing || existing.owner_user_id !== user.id || existing.status === 'archived') {
+      throw new HttpError(404, 'Anúncio não encontrado na sua conta.');
+    }
+    if (req.method === 'DELETE') {
+      db.prepare("UPDATE offers SET status = 'archived', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(existing.id);
+      return sendJson(res, 200, { ok: true, message: 'Anúncio arquivado. O histórico de cupons foi preservado.' });
+    }
+    const offer = validateBusinessOffer(data, user);
+    db.prepare(`
+      UPDATE offers SET name = ?, description = ?, neighborhood = ?, distance = ?, price_visitor = ?,
+        price_vip = ?, price_free = ?, image = ?, fallback_icon = ?, note = ?, category = ?,
+        valid_from = ?, valid_until = ?, weekdays = ?, holiday = ?, quantity_total = ?, title = ?,
+        discount_percent = ?, ethical_restriction = ?, online_service = ?, delivery = ?, complement = ?,
+        city = ?, state = ?, country = ?, regulation = ?, contact_channels = ?, opening_hours = ?,
+        status = 'active', updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND owner_user_id = ?
+    `).run(offer.name, offer.description, offer.neighborhood, offer.distance, offer.priceVisitor,
+      offer.priceVip, offer.priceFree, offer.image, offer.fallbackIcon, offer.note, offer.category,
+      offer.validFrom, offer.validUntil, offer.weekdays, offer.holiday, offer.quantityTotal, offer.title,
+      offer.discountPercent, offer.ethicalRestriction, offer.onlineService, offer.delivery, offer.complement,
+      offer.city, offer.state, offer.country, offer.regulation, offer.contactChannels, offer.openingHours,
+      existing.id, user.id);
+    const row = db.prepare('SELECT * FROM offers WHERE id = ?').get(existing.id);
+    return sendJson(res, 200, { offer: businessOfferView(row) });
   }
 
   if (req.method === 'GET' && route === '/api/business/summary' && user.type === 'pj') {

@@ -313,6 +313,71 @@
                 </div>
             </section>
 
+            <section id="screen-anuncios" class="screen ads-screen">
+                <div class="ads-wrap">
+                    <div class="ads-heading">
+                        <div><p>Área Master</p><h2>Meus anúncios</h2><span>Promoções em vigência e encerradas, com cupons por status.</span></div>
+                        <button type="button" class="ads-new-button" onclick="novoAnuncio()">Novo anúncio</button>
+                    </div>
+                    <div class="coupon-filters" role="group" aria-label="Filtrar anúncios">
+                        <button type="button" data-ad-filter="current" onclick="filtrarAnuncios('current')">Em vigência</button>
+                        <button type="button" data-ad-filter="ended" onclick="filtrarAnuncios('ended')">Encerradas</button>
+                        <button type="button" data-ad-filter="all" onclick="filtrarAnuncios('all')">Todas</button>
+                    </div>
+                    <div id="ads-summary" class="coupons-summary"></div>
+                    <div id="ads-list" class="ads-list" aria-live="polite"></div>
+
+                    <form id="ad-form" class="ad-form hidden" onsubmit="salvarAnuncio(event)">
+                        <h3 id="ad-form-title">Novo anúncio</h3>
+                        <div id="ad-form-error" class="register-error hidden" role="alert"></div>
+                        <input id="ad-id" type="hidden">
+                        <div class="register-grid">
+                            <label class="register-field">Nome do anunciante<input id="ad-name" required maxlength="120"></label>
+                            <label class="register-field">Nome do produto ou serviço<input id="ad-title" required maxlength="160"></label>
+                            <label class="register-field register-wide">Descrição<textarea id="ad-description" required maxlength="500" rows="3"></textarea></label>
+                            <label class="register-field">Categoria<select id="ad-category"></select></label>
+                            <label class="register-field">Foto do produto (URL)<input id="ad-image" type="url" maxlength="300" placeholder="https://"></label>
+                            <label class="register-field">Preço/desconto Visitante<input id="ad-price-visitor" required maxlength="60" placeholder="120,00 ou -10%"></label>
+                            <label class="register-field">Preço/desconto Free<input id="ad-price-free" required maxlength="60" placeholder="108,00 ou -20%"></label>
+                            <label class="register-field">Preço/desconto VIP<input id="ad-price-vip" required maxlength="60" placeholder="96,00 ou -40%"></label>
+                            <label class="register-field">Percentual de desconto<input id="ad-discount-percent" type="number" min="0" max="100" step="0.01"></label>
+                            <label class="register-field">Data inicial<input id="ad-valid-from" type="date" required></label>
+                            <label class="register-field">Data final<input id="ad-valid-until" type="date" required></label>
+                            <label class="register-field">Quantidade de cupons<input id="ad-quantity" type="number" min="1" step="1" placeholder="Em branco = sem limite"></label>
+                            <label class="register-field">Distância exibida<input id="ad-distance" maxlength="30" placeholder="2,5 Km"></label>
+                            <label class="register-field register-wide">Dias e horários da promoção<input id="ad-opening-hours" maxlength="500" placeholder="Segunda a sexta, 08:00 às 18:00"></label>
+                            <label class="register-field">Bairro<input id="ad-neighborhood" required maxlength="100"></label>
+                            <label class="register-field">Complemento<input id="ad-complement" maxlength="160"></label>
+                            <label class="register-field">Cidade<input id="ad-city" maxlength="100"></label>
+                            <label class="register-field">Estado (UF)<input id="ad-state" maxlength="2"></label>
+                            <label class="register-field">País<input id="ad-country" maxlength="60" value="Brasil"></label>
+                            <label class="register-field register-wide">Regulamento<textarea id="ad-regulation" maxlength="1000" rows="3"></textarea></label>
+                            <label class="register-field register-wide">Canais de contato/divulgação<input id="ad-contact-channels" maxlength="500" placeholder="WhatsApp, Instagram, site..."></label>
+                            <label class="register-field register-wide">Observação ética ou restrição<input id="ad-note" maxlength="300"></label>
+                        </div>
+                        <fieldset class="ad-weekdays"><legend>Dias da promoção</legend>
+                            <label><input type="checkbox" name="ad-weekday" value="0"> Dom</label>
+                            <label><input type="checkbox" name="ad-weekday" value="1"> Seg</label>
+                            <label><input type="checkbox" name="ad-weekday" value="2"> Ter</label>
+                            <label><input type="checkbox" name="ad-weekday" value="3"> Qua</label>
+                            <label><input type="checkbox" name="ad-weekday" value="4"> Qui</label>
+                            <label><input type="checkbox" name="ad-weekday" value="5"> Sex</label>
+                            <label><input type="checkbox" name="ad-weekday" value="6"> Sáb</label>
+                            <label><input id="ad-holiday" type="checkbox"> Feriados</label>
+                        </fieldset>
+                        <div class="ad-checks">
+                            <label><input id="ad-ethical-restriction" type="checkbox"> Restrição ética para desconto promocional</label>
+                            <label><input id="ad-online-service" type="checkbox"> Atendimento online</label>
+                            <label><input id="ad-delivery" type="checkbox"> Entrega</label>
+                        </div>
+                        <div class="ad-form-actions">
+                            <button type="button" onclick="cancelarAnuncio()">Cancelar</button>
+                            <button type="submit" class="register-submit">Salvar anúncio</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
             <section id="screen-perfil" class="screen bg-gray-50 p-5 pb-24 branded-screen">
                 <div class="bg-gradient-to-br from-eqRed to-eqDarkRed rounded-3xl p-6 text-white shadow-xl mb-5 branded-hero">
                     <div class="w-16 h-16 rounded-full bg-white/15 border border-white/30 flex items-center justify-center mb-4"><i class="ph ph-user-circle text-4xl"></i></div>

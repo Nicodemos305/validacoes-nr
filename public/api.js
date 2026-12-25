@@ -484,6 +484,15 @@ async function executarAcaoEmpresa(action) {
         abrirModalCupom();
         return;
     }
+    if (action === 'ads') {
+        navegar('anuncios');
+        return;
+    }
+    if (action === 'new-ad') {
+        navegar('anuncios');
+        setTimeout(novoAnuncio, 30);
+        return;
+    }
     if (action === 'validated') {
         try {
             const data = await api('/api/business/summary');
@@ -573,15 +582,165 @@ async function registrarCupom(event) {
     }
 }
 
+let filtroAnunciosAtual = 'current';
+let anunciosMaster = [];
+
+function preencherCategoriasAnuncio() {
+    const select = document.getElementById('ad-category');
+    if (!select || select.options.length) return;
+    const fallback = [
+        ['gastronomia','Comida'],['saude','Saúde'],['educacao','Educação'],['imoveis','Imóveis'],
+        ['fitness','Esportes'],['casa','Casa'],['auto','Veículos'],['pet','Pets'],
+        ['turismo','Turismo'],['mercado','Mercados'],['servicos','Serviços'],['beleza','Beleza']
+    ];
+    const source = categoriasDB?.length ? categoriasDB.filter(item => item.id !== 'todos').map(item => [item.id, item.label]) : fallback;
+    select.innerHTML = source.map(([id, label]) => `<option value="${escaparHTML(id)}">${escaparHTML(label)}</option>`).join('');
+}
+
+async function carregarAnuncios(status = filtroAnunciosAtual) {
+    filtroAnunciosAtual = status;
+    preencherCategoriasAnuncio();
+    const list = document.getElementById('ads-list');
+    const summary = document.getElementById('ads-summary');
+    if (!list || !summary) return;
+    document.querySelectorAll('[data-ad-filter]').forEach(button => {
+        button.classList.toggle('is-active', button.dataset.adFilter === status);
+        button.setAttribute('aria-pressed', String(button.dataset.adFilter === status));
+    });
+    list.innerHTML = '<div class="coupons-empty">Carregando anúncios...</div>';
+    try {
+        const data = await api('/api/business/offers?status=' + encodeURIComponent(status));
+        anunciosMaster = data.offers;
+        summary.innerHTML = [
+            ['Em vigência', data.counts.current],
+            ['Encerradas', data.counts.ended],
+            ['Cupons resgatados', data.offers.reduce((total, offer) => total + (offer.couponsRedeemed || 0), 0)]
+        ].map(([label, count]) => `<article><strong>${count}</strong><span>${label}</span></article>`).join('');
+        list.innerHTML = data.offers.length ? data.offers.map(offer => `
+            <article class="ad-card">
+                <img src="${escaparHTML(offer.image)}" alt="" onerror="this.style.display='none'">
+                <div>
+                    <span class="coupon-status">${offer.current ? 'Em vigência' : 'Encerrada'}</span>
+                    <h3>${escaparHTML(offer.title)}</h3>
+                    <p>${escaparHTML(offer.name)} · ${escaparHTML(offer.neighborhood)} · validade ${formatarDataCurta(offer.validUntil)}</p>
+                    <small>Cupons válidos ${offer.couponsValid || 0} · resgatados ${offer.couponsRedeemed || 0} · vencidos ${offer.couponsExpired || 0}</small>
+                </div>
+                <div class="ad-card-actions">
+                    <button type="button" onclick="editarAnuncio(${Number(offer.id)})">Atualizar</button>
+                    <button type="button" class="is-danger" onclick="arquivarAnuncio(${Number(offer.id)})">Arquivar</button>
+                </div>
+            </article>`).join('') : '<div class="coupons-empty">Nenhum anúncio neste filtro. Crie um novo anúncio para aparecer na vitrine.</div>';
+    } catch (error) {
+        list.innerHTML = `<div class="coupons-empty">${escaparHTML(error.message)}</div>`;
+    }
+}
+
+function filtrarAnuncios(status) { carregarAnuncios(status); }
+
+function limparFormularioAnuncio() {
+    const form = document.getElementById('ad-form');
+    form.reset();
+    document.getElementById('ad-id').value = '';
+    document.getElementById('ad-name').value = usuarioLogado?.name || '';
+    document.getElementById('ad-country').value = 'Brasil';
+    document.querySelectorAll('[name="ad-weekday"]').forEach(input => { input.checked = true; });
+    document.getElementById('ad-holiday').checked = true;
+    document.getElementById('ad-form-error').classList.add('hidden');
+}
+
+function novoAnuncio() {
+    preencherCategoriasAnuncio();
+    limparFormularioAnuncio();
+    document.getElementById('ad-form-title').textContent = 'Novo anúncio';
+    document.getElementById('ad-form').classList.remove('hidden');
+    document.getElementById('ad-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('ad-title').focus();
+}
+
+function editarAnuncio(id) {
+    const offer = anunciosMaster.find(item => item.id === id);
+    if (!offer) return;
+    preencherCategoriasAnuncio();
+    limparFormularioAnuncio();
+    const set = (field, value) => { document.getElementById(field).value = value ?? ''; };
+    set('ad-id', offer.id); set('ad-name', offer.name); set('ad-title', offer.title);
+    set('ad-description', offer.description); set('ad-category', offer.category); set('ad-image', offer.image);
+    set('ad-price-visitor', offer.priceVisitor); set('ad-price-free', offer.priceFree); set('ad-price-vip', offer.priceVip);
+    set('ad-discount-percent', offer.discountPercent); set('ad-valid-from', offer.validFrom); set('ad-valid-until', offer.validUntil);
+    set('ad-quantity', offer.quantityTotal); set('ad-distance', offer.distance); set('ad-opening-hours', offer.openingHours);
+    set('ad-neighborhood', offer.neighborhood); set('ad-complement', offer.complement); set('ad-city', offer.city);
+    set('ad-state', offer.state); set('ad-country', offer.country || 'Brasil'); set('ad-regulation', offer.regulation);
+    set('ad-contact-channels', offer.contactChannels); set('ad-note', offer.note);
+    document.querySelectorAll('[name="ad-weekday"]').forEach(input => { input.checked = offer.weekdays.includes(Number(input.value)); });
+    document.getElementById('ad-holiday').checked = offer.holiday;
+    document.getElementById('ad-ethical-restriction').checked = offer.ethicalRestriction;
+    document.getElementById('ad-online-service').checked = offer.onlineService;
+    document.getElementById('ad-delivery').checked = offer.delivery;
+    document.getElementById('ad-form-title').textContent = 'Atualizar anúncio';
+    document.getElementById('ad-form').classList.remove('hidden');
+    document.getElementById('ad-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function cancelarAnuncio() {
+    document.getElementById('ad-form').classList.add('hidden');
+}
+
+async function salvarAnuncio(event) {
+    event.preventDefault();
+    const value = id => document.getElementById(id).value;
+    const id = value('ad-id');
+    const payload = {
+        name: value('ad-name'), title: value('ad-title'), description: value('ad-description'),
+        category: value('ad-category'), image: value('ad-image'), priceVisitor: value('ad-price-visitor'),
+        priceFree: value('ad-price-free'), priceVip: value('ad-price-vip'),
+        discountPercent: value('ad-discount-percent'), validFrom: value('ad-valid-from'),
+        validUntil: value('ad-valid-until'), quantityTotal: value('ad-quantity'), distance: value('ad-distance'),
+        openingHours: value('ad-opening-hours'), neighborhood: value('ad-neighborhood'),
+        complement: value('ad-complement'), city: value('ad-city'), state: value('ad-state'),
+        country: value('ad-country'), regulation: value('ad-regulation'),
+        contactChannels: value('ad-contact-channels'), note: value('ad-note'),
+        weekdays: [...document.querySelectorAll('[name="ad-weekday"]:checked')].map(input => Number(input.value)),
+        holiday: document.getElementById('ad-holiday').checked,
+        ethicalRestriction: document.getElementById('ad-ethical-restriction').checked,
+        onlineService: document.getElementById('ad-online-service').checked,
+        delivery: document.getElementById('ad-delivery').checked
+    };
+    const error = document.getElementById('ad-form-error');
+    try {
+        await api(id ? `/api/business/offers/${Number(id)}` : '/api/business/offers', {
+            method: id ? 'PUT' : 'POST', body: JSON.stringify(payload)
+        });
+        cancelarAnuncio();
+        await carregarAnuncios('all');
+        mostrarMsgCustomizada('Anúncio salvo', 'O anúncio foi salvo e já respeita validade, dias e quantidade no resgate.', 'ph-check-circle');
+    } catch (err) {
+        error.textContent = err.message;
+        error.classList.remove('hidden');
+        error.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
+async function arquivarAnuncio(id) {
+    if (!window.confirm('Arquivar este anúncio? Ele sai da vitrine e o histórico de cupons continua guardado.')) return;
+    try {
+        const data = await api(`/api/business/offers/${Number(id)}`, { method: 'DELETE', body: '{}' });
+        await carregarAnuncios(filtroAnunciosAtual);
+        mostrarMsgCustomizada('Anúncio arquivado', data.message, 'ph-archive');
+    } catch (error) {
+        mostrarMsgCustomizada('Erro', error.message, 'ph-warning-circle');
+    }
+}
+
 function renderizarMenuPJ() {
     if (!usuarioLogado || usuarioLogado.type !== 'pj') return;
     document.getElementById('pj-nome-empresa').innerText = usuarioLogado.name;
     const items = [
         ['ph-ticket', 'Validar Cupom', 'text-blue-500', 'bg-blue-50', 'coupon'],
         ['ph-ticket', 'Cupons da Loja', 'text-eqOrange', 'bg-orange-50', 'validated'],
-        ['ph-chart-line-up', 'Relatórios', 'text-green-600', 'bg-green-50', 'report'],
+        ['ph-megaphone', 'Meus Anúncios', 'text-purple-600', 'bg-purple-50', 'ads'],
+        ['ph-plus-circle', 'Novo Anúncio', 'text-green-600', 'bg-green-50', 'new-ad'],
         ['ph-pencil-simple', 'Perfil', 'text-gray-700', 'bg-white border border-gray-200', 'profile'],
-        ['ph-megaphone', 'Impulsionar', 'text-purple-600', 'bg-purple-50', 'promotion'],
+        ['ph-chart-line-up', 'Relatórios', 'text-green-600', 'bg-green-50', 'report'],
         ['ph-headset', 'Suporte', 'text-gray-700', 'bg-white border border-gray-200', 'support']
     ];
     document.getElementById('pj-menu-grid').innerHTML = items.map(([icon, label, color, background, action]) => `

@@ -213,6 +213,8 @@ Funcionalidades:
 
 ## Fase 4 — Anúncios Master
 
+Status em 25/12/2026: implementada nesta etapa, com Meus anúncios em vigência/encerradas, criação, atualização, arquivamento sem apagar cupons e contadores por status.
+
 ### Cadastro de anúncio
 
 Campos do layout:
