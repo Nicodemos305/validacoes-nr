@@ -1,6 +1,6 @@
 # EuQuero Vantagens — POC
 
-Aplicação separada em frontend estático (HTML, CSS e JavaScript sem framework) e API Node.js com SQLite. O visual foi mantido a partir da tela original; o CSS de utilitários foi compilado e estático em `public/styles.css`.
+Aplicação separada em frontend estático (HTML, CSS e JavaScript sem framework) e API Node.js com SQLite. A Fase 1 do plano de ajustes aplica a identidade roxa e laranja dos layouts, home com busca e distância, categorias, planos e rodapé institucional. O CSS de utilitários compilado fica em `public/styles.css` e os ajustes do produto em `public/site.css`.
 
 ## Executar localmente
 
@@ -62,4 +62,5 @@ O endereço fica público porque o deploy usa `--allow-unauthenticated`. As cont
 
 - `public/index.html`, `public/styles.css`, `public/app.js`, `public/api.js`: interface e cliente da API.
 - `src/server.js`: servidor HTTP, rotas, regras e inicialização idempotente do SQLite.
+- `docs/plano-de-ajustes.md`: plano aprovado para alinhar a POC aos layouts do EuQuero Vantagens.
 - `Dockerfile`: imagem de deploy Cloud Run.

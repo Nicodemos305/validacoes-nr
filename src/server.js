@@ -229,16 +229,16 @@ for (const offer of offers) insertOffer.run(...offer);
 
 const categories = [
   { id: 'todos', label: 'Todos', icon: 'ph-squares-four' },
-  { id: 'gastronomia', label: 'Comer', icon: 'ph-fork-knife' },
+  { id: 'gastronomia', label: 'Comida', icon: 'ph-fork-knife' },
   { id: 'saude', label: 'Saúde', icon: 'ph-heartbeat' },
   { id: 'educacao', label: 'Educação', icon: 'ph-student' },
   { id: 'imoveis', label: 'Imóveis', icon: 'ph-buildings' },
-  { id: 'fitness', label: 'Fitness', icon: 'ph-barbell' },
+  { id: 'fitness', label: 'Esportes', icon: 'ph-barbell' },
   { id: 'casa', label: 'Casa', icon: 'ph-armchair' },
-  { id: 'auto', label: 'Auto', icon: 'ph-car' },
+  { id: 'auto', label: 'Veículos', icon: 'ph-car' },
   { id: 'pet', label: 'Pets', icon: 'ph-paw-print' },
   { id: 'turismo', label: 'Turismo', icon: 'ph-mountains' },
-  { id: 'mercado', label: 'Mercado', icon: 'ph-basket' },
+  { id: 'mercado', label: 'Mercados', icon: 'ph-basket' },
   { id: 'servicos', label: 'Serviços', icon: 'ph-laptop' },
   { id: 'beleza', label: 'Beleza', icon: 'ph-sparkle' }
 ];

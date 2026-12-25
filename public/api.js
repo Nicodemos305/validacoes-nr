@@ -87,7 +87,7 @@ function aplicarResumo(data) {
 async function carregarOfertas(category = 'todos') {
     const requestVersion = ++versaoOfertas;
     try {
-        const data = await api('/api/offers?category=' + encodeURIComponent(category));
+        const data = await api('/api/offers?category=todos');
         if (requestVersion !== versaoOfertas) return false;
         categoriasDB = data.categories;
         ofertasDB = data.offers;

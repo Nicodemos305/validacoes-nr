@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>EuQuero Vantagens - Premium</title>
+    <title>EuQuero Vantagens</title>
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/site.css">
     
@@ -27,12 +27,18 @@
                     </button>
                 </div>
                 <h2 id="sidebar-user-name" class="font-display font-bold text-xl truncate">Usuário</h2>
-                <p id="sidebar-user-type" class="text-xs text-white/70 font-medium mt-1 uppercase tracking-widest">Conta Premium</p>
+                <p id="sidebar-user-type" class="text-xs text-white/70 font-medium mt-1 uppercase tracking-widest">Conta EuQuero</p>
             </div>
             
             <div class="flex-1 overflow-y-auto py-4 px-4 space-y-2">
                 <a href="#" onclick="navegarHome(); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-house text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Página Inicial</span>
+                </a>
+                <a href="#" onclick="navegar('como-usar'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-device-mobile-camera text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Como usar</span>
+                </a>
+                <a href="#" onclick="mostrarMsgCustomizada('Meus cupons', 'A área de cupons por status entra na Fase 3 do plano de ajustes.'); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                    <i class="ph ph-ticket text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Meus cupons</span>
                 </a>
                 <a href="#" onclick="navegar('perfil'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-user-circle text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Meu Perfil</span>
@@ -79,7 +85,7 @@
                     <span class="font-sans font-semibold text-[10px] uppercase tracking-[0.2em] -mt-1 ml-6 text-white/90">Vantagens</span>
                 </button>
                 
-                <div class="flex items-center gap-1"><button id="header-login" onclick="navegar('login')" class="text-xs font-bold px-3 py-2 rounded-lg bg-white/15">Entrar</button><button id="header-register" onclick="navegar('cadastro')" class="text-xs font-bold px-3 py-2 rounded-lg bg-eqYellow text-eqDarkRed">Criar conta</button><div id="header-placeholder" class="hidden w-10"></div></div>
+                <div class="flex items-center gap-1"><button id="header-login" onclick="navegar('login')" class="text-xs font-bold px-3 py-2 rounded-lg bg-white/15">Entrar</button><button id="header-register" onclick="navegar('cadastro')" class="text-xs font-bold px-3 py-2 rounded-lg bg-eqYellow text-eqDarkRed">Cadastrar</button><div id="header-placeholder" class="hidden w-10"></div></div>
             </div>
             <div id="header-title-bar" class="bg-gradient-to-r from-eqOrange to-eqLightOrange text-white text-center py-2 font-bold text-xs tracking-widest uppercase shadow-inner flex items-center justify-center">
                 <span id="header-title-text">Ofertas disponíveis</span>
@@ -163,27 +169,37 @@
             </section>
 
             <section id="screen-home-pf" class="screen active pt-2">
-                <div id="public-welcome" class="mx-4 mt-3 mb-4 rounded-2xl bg-gradient-to-r from-eqRed to-eqDarkRed p-4 text-white shadow-lg">
-                    <p class="text-xs uppercase tracking-widest text-white/75">EuQuero Vantagens</p><h1 class="font-display text-xl font-bold mt-1">Descubra vantagens na plataforma</h1><p class="text-xs text-white/80 mt-1">Explore ofertas e conheça os estabelecimentos.</p>
-                    <div class="home-auth-actions">
-                        <button type="button" onclick="navegar('cadastro')" class="home-register-cta"><span><i class="ph ph-sparkle"></i>Criar conta grátis</span><i class="ph ph-arrow-right"></i></button>
-                        <div class="home-auth-links">
-                            <span>Já tem cadastro? <button type="button" onclick="navegar('login')">Entrar</button></span>
-                            <button type="button" class="home-how-link" onclick="navegar('como-usar')">Como funciona <i class="ph ph-arrow-up-right"></i></button>
+                <div id="public-welcome" class="brand-hero">
+                    <div class="brand-hero-copy">
+                        <p class="brand-eyebrow">EuQuero Vantagens</p>
+                        <h1>Encontre as melhores promoções, anuncie seus produtos e faça renda extra!</h1>
+                        <div class="brand-hero-actions">
+                            <button type="button" onclick="navegar('cadastro')">Torne-se um cliente</button>
+                            <button type="button" onclick="prepararCadastroAnunciante()">Torne-se um anunciante</button>
                         </div>
+                        <button type="button" class="brand-how-link" onclick="navegar('como-usar')">Descubra nossos planos de vantagens <i class="ph ph-arrow-right"></i></button>
                     </div>
+                    <div class="brand-hero-mark" aria-hidden="true"><span>Eu</span><i class="ph ph-map-pin"></i><span>uero</span><small>Vantagens</small></div>
                 </div>
-                
-                <!-- Novos Filtros Detalhados e Visuais -->
-                <div class="mb-6 bg-white shadow-sm border-b border-gray-100 pt-3 pb-4 sticky top-0 z-20">
-                    <div class="px-4 flex items-center justify-between mb-3">
-                        <h2 class="text-sm font-bold text-gray-800">O que você procura?</h2>
-                        <span class="text-[10px] text-eqOrange font-bold flex items-center uppercase"><i class="ph ph-map-pin mr-1"></i>Regiões cadastradas</span>
+
+                <div class="offer-toolbar" aria-label="Busca e filtros de ofertas">
+                    <label class="offer-search">
+                        <span class="sr-only">Buscar promoção</span>
+                        <input id="offer-search-input" type="search" placeholder="Encontre a promoção certa para você" autocomplete="off" oninput="atualizarBuscaOfertas(this.value)">
+                        <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                    </label>
+                    <label class="offer-distance">
+                        <span>Distância <strong id="offer-distance-value">até 75 km</strong></span>
+                        <input id="offer-distance-input" type="range" min="1" max="75" step="1" value="75" oninput="atualizarDistanciaOfertas(this.value)">
+                    </label>
+                </div>
+
+                <div class="category-band">
+                    <div class="category-band-heading">
+                        <button type="button" onclick="navegar('como-usar')">Como usar</button>
+                        <button type="button" onclick="navegar('como-usar')">Descubra nossos planos de vantagens <i class="ph ph-arrow-right"></i></button>
                     </div>
-                    
-                    <!-- Filtros renderizados dinamicamente pelo JS -->
-                    <div class="px-4 flex space-x-3 overflow-x-auto filter-scroll pb-2" id="filtros-container">
-                    </div>
+                    <div class="px-4 flex space-x-3 overflow-x-auto filter-scroll pb-2" id="filtros-container"></div>
                 </div>
 
                 <!-- Lista de Ofertas Redesenhada -->
@@ -193,6 +209,18 @@
                         <p class="text-sm font-medium text-gray-500">Carregando ofertas...</p>
                     </div>
                 </div>
+                <footer class="brand-footer">
+                    <div>
+                        <strong>Sobre o EuQueroVantagens</strong>
+                        <button type="button" onclick="mostrarMsgCustomizada('Fale conosco', 'O canal oficial de contato ainda será definido.')">Fale conosco</button>
+                        <button type="button" onclick="mostrarMsgCustomizada('A empresa', 'A página institucional entra no acabamento do plano de ajustes.')">A empresa</button>
+                        <button type="button" onclick="mostrarMsgCustomizada('Políticas de privacidade', 'O texto oficial ainda será definido antes da publicação.')">Políticas de privacidade</button>
+                        <button type="button" onclick="navegar('como-usar')">Como usar</button>
+                    </div>
+                    <div class="brand-footer-logo" aria-label="EuQuero Vantagens"><span>Eu</span><i class="ph ph-map-pin"></i><span>uero</span><small>Vantagens</small></div>
+                    <div class="brand-footer-apps"><strong>Baixe o app:</strong><span>Google Play e App Store em breve</span></div>
+                    <p>© Copyright 2026 · EuQuero Vantagens · Todos os direitos reservados</p>
+                </footer>
             </section>
 
             <section id="screen-menu-pj" class="screen bg-gray-50 pt-4">
@@ -419,37 +447,41 @@
                 </div>
             </section>
             
-            <section id="screen-como-usar" class="screen bg-white p-6 pb-40">
-                <div class="bg-gradient-to-r from-orange-50 to-red-50 border-l-4 border-eqOrange p-5 rounded-r-2xl mb-8 shadow-sm">
-                    <h3 class="text-eqDarkRed font-bold mb-2 text-lg">O Futuro do Consumo</h3>
-                    <p class="text-sm text-gray-700 leading-relaxed font-medium">
-                        Muito mais que um app de descontos. Um ecossistema de bonificação por mérito (DNA) vitalício e transferível.
-                    </p>
+            <section id="screen-como-usar" class="screen plans-screen">
+                <div class="plans-wrap">
+                    <p class="plans-eyebrow">Como usar</p>
+                    <h2>Planos</h2>
+                    <p class="plans-intro">Escolha como quer aproveitar as promoções ou anunciar seus produtos e serviços.</p>
+                    <div class="plans-grid">
+                        <article class="plan-card plan-visitor">
+                            <h3><i class="ph ph-magnifying-glass"></i> Visitante</h3>
+                            <p>Você escolhe o produto, faz seu voucher de desconto e já faz sua compra com desconto 1x.</p>
+                            <p>Faça seu cadastro para duplicar seus descontos no Free ou quadruplicar no VIP.</p>
+                            <button type="button" onclick="navegarHome()">Ver promoções</button>
+                        </article>
+                        <article class="plan-card">
+                            <h3><i class="ph ph-lock-open"></i> Free</h3>
+                            <p>Para associar-se como Free, basta fazer o cadastro, escolher o produto e já fazer seu voucher de descontos 2x.</p>
+                            <p>Associe-se como VIP pagando apenas R$ 29,99 por mês e tenha descontos 4x.</p>
+                            <button type="button" onclick="navegar('cadastro')">Cadastro Free</button>
+                        </article>
+                        <article class="plan-card plan-featured">
+                            <h3><i class="ph ph-crown"></i> VIP</h3>
+                            <p class="plan-price">R$ 29,99 <span>por mês</span></p>
+                            <p>Associe-se pagando apenas R$ 29,99 por mês e tenha descontos 4x.</p>
+                            <p>Como associado VIP, você recebe bônus por indicações VIPs e Masters, recorrente, todo mês que eles pagarem.</p>
+                            <button type="button" onclick="navegar('cadastro')">Cadastro VIP</button>
+                        </article>
+                        <article class="plan-card">
+                            <h3><i class="ph ph-diamond"></i> Master</h3>
+                            <p class="plan-price">R$ 149,99 <span>por mês</span></p>
+                            <p>Associe-se pagando apenas R$ 149,99 por mês e anuncie seus produtos e serviços.</p>
+                            <p>Como associado Master, você recebe bônus por indicações VIPs e Masters, recorrente, todo mês que eles pagarem.</p>
+                            <button type="button" onclick="prepararCadastroAnunciante()">Cadastro Master</button>
+                        </article>
+                    </div>
+                    <p class="plans-note">Os cadastros completos e o pagamento das assinaturas entram nas próximas fases do plano. Nesta etapa, os botões levam ao cadastro atual da POC.</p>
                 </div>
-                
-                <h4 class="font-bold text-gray-800 mb-4 flex items-center uppercase tracking-wide text-xs"><i class="ph ph-star text-eqYellow mr-2 text-lg"></i> 5 formas de aproveitar:</h4>
-                <ul class="space-y-4 mb-8">
-                    <li class="flex items-center bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
-                        <div class="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-4 shrink-0 shadow-inner"><i class="ph ph-money text-xl"></i></div>
-                        <span class="text-sm font-medium text-gray-700">Renda Extra Mensal (Rede DNA)</span>
-                    </li>
-                    <li class="flex items-center bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
-                        <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-4 shrink-0 shadow-inner"><i class="ph ph-shopping-cart text-xl"></i></div>
-                        <span class="text-sm font-medium text-gray-700">Comprar como Visitante (Padrão)</span>
-                    </li>
-                    <li class="flex items-center bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
-                        <div class="w-10 h-10 rounded-full bg-orange-100 text-eqOrange flex items-center justify-center mr-4 shrink-0 shadow-inner"><i class="ph ph-tag text-xl"></i></div>
-                        <span class="text-sm font-medium text-gray-700">Descontos Grátis (Free - 10%)</span>
-                    </li>
-                    <li class="flex items-center bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
-                        <div class="w-10 h-10 rounded-full bg-red-100 text-eqRed flex items-center justify-center mr-4 shrink-0 shadow-inner"><i class="ph ph-crown text-xl"></i></div>
-                        <span class="text-sm font-medium text-gray-700">Descontos em Dobro (Vip - 20%)</span>
-                    </li>
-                    <li class="flex items-center bg-gray-50 p-4 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
-                        <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center mr-4 shrink-0 shadow-inner"><i class="ph ph-storefront text-xl"></i></div>
-                        <span class="text-sm font-medium text-gray-700">Anunciar sua Empresa (Master)</span>
-                    </li>
-                </ul>
             </section>
         </main>
 

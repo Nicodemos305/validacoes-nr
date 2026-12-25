@@ -1,6 +1,8 @@
 let ofertasDB = [];
         let categoriasDB = [];
         let filtroAtual = 'todos';
+        let buscaOferta = '';
+        let distanciaMaximaKm = 75;
 
         let usuarioLogado = null;
         let calculoDNA = {};
@@ -21,7 +23,7 @@ let ofertasDB = [];
             if (menuOpen) {
                 // Atualiza dados no menu
                 document.getElementById('sidebar-user-name').innerText = usuarioLogado.name;
-                document.getElementById('sidebar-user-type').innerText = usuarioLogado.type === 'pf' ? 'Conta Cliente VIP' : 'Conta Master Empresarial';
+                document.getElementById('sidebar-user-type').innerText = usuarioLogado.type === 'pf' ? 'Conta Cliente' : 'Conta Master anunciante';
                 sidebar.removeAttribute('inert');
                 sidebar.setAttribute('aria-hidden', 'false');
                 overlay.classList.remove('hidden');
@@ -428,6 +430,35 @@ let ofertasDB = [];
         styleInject.innerHTML = `@keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }`;
         document.head.appendChild(styleInject);
 
+        function prepararCadastroAnunciante() {
+            navegar('cadastro');
+            setTimeout(() => {
+                const tipo = document.getElementById('register-type');
+                if (tipo) { tipo.value = 'pj'; atualizarTipoCadastro(); }
+            }, 30);
+        }
+
+        function normalizarTextoBusca(valor) {
+            return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        }
+
+        function distanciaOfertaKm(oferta) {
+            const numero = Number(String(oferta.distance || '').replace(',', '.').match(/[0-9]+(?:\.[0-9]+)?/)?.[0]);
+            return Number.isFinite(numero) ? numero : Number.POSITIVE_INFINITY;
+        }
+
+        function atualizarBuscaOfertas(valor) {
+            buscaOferta = normalizarTextoBusca(valor);
+            renderizarOfertas();
+        }
+
+        function atualizarDistanciaOfertas(valor) {
+            distanciaMaximaKm = Number(valor) || 75;
+            const rotulo = document.getElementById('offer-distance-value');
+            if (rotulo) rotulo.textContent = `até ${distanciaMaximaKm} km`;
+            renderizarOfertas();
+        }
+
         function renderizarFiltros() {
             const container = document.getElementById('filtros-container');
             if(!container) return;
@@ -460,13 +491,18 @@ let ofertasDB = [];
 
         function renderizarOfertas() {
             const container = document.getElementById('ofertas-container');
-            const lista = filtroAtual === 'todos' ? ofertasDB : ofertasDB.filter(off => off.cat === filtroAtual);
+            const lista = ofertasDB.filter(off => {
+                const categoriaOk = filtroAtual === 'todos' || off.cat === filtroAtual;
+                const texto = normalizarTextoBusca(`${off.name || ''} ${off.desc || ''} ${off.bairro || ''}`);
+                const buscaOk = !buscaOferta || texto.includes(buscaOferta);
+                return categoriaOk && buscaOk && distanciaOfertaKm(off) <= distanciaMaximaKm;
+            });
             
             if(lista.length === 0) {
                 container.innerHTML = `
                     <div class="text-center p-8 bg-gray-50 rounded-3xl border border-gray-100 col-span-full">
                         <i class="ph ph-magnifying-glass text-4xl text-gray-300 mb-2"></i>
-                        <p class="text-sm font-medium text-gray-500">Nenhuma oferta encontrada nesta categoria.</p>
+                        <p class="text-sm font-medium text-gray-500">Nenhuma oferta encontrada com esses filtros.</p>
                     </div>`;
                 return;
             }
@@ -492,16 +528,16 @@ let ofertasDB = [];
                     
                     <div class="grid grid-cols-3 divide-x divide-gray-100 border-t border-gray-100 bg-gray-50">
                         <div class="py-3 px-2 text-center flex flex-col justify-center">
-                            <span class="block text-[9px] uppercase font-bold text-gray-400 tracking-wider mb-1">Padrão</span>
+                            <span class="block text-[9px] uppercase font-bold text-gray-400 tracking-wider mb-1">Visitante</span>
                             <span class="block text-sm font-bold text-gray-700">${escaparHTML(off.priceVis || 'Consulte')}</span>
                         </div>
                         <div class="py-3 px-2 text-center bg-orange-50/30 relative overflow-hidden flex flex-col justify-center">
-                            <span class="block text-[9px] uppercase font-bold text-eqOrange tracking-wider mb-1">Free (-10%)</span>
+                            <span class="block text-[9px] uppercase font-bold text-eqOrange tracking-wider mb-1">Free</span>
                             <span class="block text-sm font-bold text-eqOrange">${escaparHTML(off.priceFree || 'Consulte')}</span>
                         </div>
                         <div class="py-3 px-2 text-center bg-red-50 relative overflow-hidden flex flex-col justify-center border-t-2 border-t-eqRed">
                             <div class="absolute -top-1 -right-1 w-4 h-4 bg-eqRed transform rotate-45"></div>
-                            <span class="block text-[9px] uppercase font-bold text-eqRed tracking-wider mb-1 flex items-center justify-center"><i class="ph ph-crown mr-1"></i> VIP (-20%)</span>
+                            <span class="block text-[9px] uppercase font-bold text-eqRed tracking-wider mb-1 flex items-center justify-center"><i class="ph ph-crown mr-1"></i> VIP</span>
                             <span class="block text-base font-extrabold text-eqRed">${escaparHTML(off.priceVip || 'Consulte')}</span>
                         </div>
                     </div>
@@ -613,7 +649,7 @@ let ofertasDB = [];
             const nota = document.getElementById('detalhe-nota');
             nota.textContent = oferta.note || '';
             nota.classList.toggle('hidden', !oferta.note);
-            const precos = [['Padrão',oferta.priceVis,'text-gray-700'],['Free',oferta.priceFree,'text-eqOrange'],['VIP',oferta.priceVip,'text-eqRed']];
+            const precos = [['Visitante',oferta.priceVis,'text-gray-700'],['Free',oferta.priceFree,'text-eqOrange'],['VIP',oferta.priceVip,'text-eqRed']];
             document.getElementById('detalhe-precos').innerHTML = precos.map(([label,price,color]) => `<div class="rounded-xl bg-gray-50 p-3"><span class="block text-[9px] uppercase font-bold text-gray-400">${label}</span><strong class="block ${color} mt-1">${escaparHTML(price || 'Consulte')}</strong></div>`).join('');
             modal.classList.remove('hidden'); modal.classList.add('flex');
             modal.querySelector('button')?.focus();
@@ -630,7 +666,7 @@ let ofertasDB = [];
             if (!usuarioLogado) return;
             const user=usuarioLogado;
             document.getElementById('perfil-nome').textContent=user.name || 'Usuário';
-            document.getElementById('perfil-tipo').textContent=user.type==='pj'?'Conta Master Empresarial':'Conta Cliente VIP';
+            document.getElementById('perfil-tipo').textContent=user.type==='pj'?'Conta Master anunciante':'Conta Cliente';
             document.getElementById('perfil-conta').textContent=user.type==='pj'?'Empresa':'Cliente';
             const doc=String(user.document || '').replace(/\D/g,'');
             const documentoFormatado = doc.length===14
