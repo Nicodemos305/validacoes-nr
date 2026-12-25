@@ -130,6 +130,21 @@ db.exec(`
     opening_hours TEXT,
     logo_url TEXT
   );
+  CREATE TABLE IF NOT EXISTS coupons (
+    id INTEGER PRIMARY KEY,
+    code TEXT UNIQUE NOT NULL,
+    offer_id INTEGER NOT NULL REFERENCES offers(id),
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id TEXT NOT NULL,
+    price_label TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'valid',
+    issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TEXT NOT NULL,
+    redeemed_at TEXT,
+    validated_by INTEGER REFERENCES users(id)
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS coupons_one_valid_per_user_offer
+    ON coupons(user_id, offer_id) WHERE status = 'valid';
   CREATE TABLE IF NOT EXISTS terms_acceptances (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -145,6 +160,19 @@ db.exec(`
 const userColumns = db.prepare('PRAGMA table_info(users)').all().map(column => column.name);
 if (!userColumns.includes('password_salt')) {
   db.exec('ALTER TABLE users ADD COLUMN password_salt TEXT');
+}
+
+const offerColumns = db.prepare('PRAGMA table_info(offers)').all().map(column => column.name);
+for (const [column, definition] of [
+  ['owner_user_id', 'INTEGER REFERENCES users(id)'],
+  ['valid_from', 'TEXT'],
+  ['valid_until', 'TEXT'],
+  ['weekdays', "TEXT NOT NULL DEFAULT '0,1,2,3,4,5,6'"],
+  ['holiday', 'INTEGER NOT NULL DEFAULT 1'],
+  ['quantity_total', 'INTEGER'],
+  ['status', "TEXT NOT NULL DEFAULT 'active'"]
+]) {
+  if (!offerColumns.includes(column)) db.exec(`ALTER TABLE offers ADD COLUMN ${column} ${definition}`);
 }
 
 function passwordHash(password, salt) {
@@ -313,7 +341,7 @@ const offers = [
   [16, 'BRILHO NATURAL', 'Cuidado para unhas, pele e bem-estar.', 'Copacabana', '6,8 Km', '110,00', '88,00', '99,00', '/images/empresas/brilho-natural.svg', 'ph-sparkle', null, 'beleza']
 ];
 const insertOffer = db.prepare(`
-  INSERT INTO offers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  INSERT INTO offers(id, name, description, neighborhood, distance, price_visitor, price_vip, price_free, image, fallback_icon, note, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT(id) DO UPDATE SET
     name = excluded.name, description = excluded.description, neighborhood = excluded.neighborhood,
     distance = excluded.distance, price_visitor = excluded.price_visitor, price_vip = excluded.price_vip,
@@ -321,6 +349,14 @@ const insertOffer = db.prepare(`
     note = excluded.note, category = excluded.category
 `);
 for (const offer of offers) insertOffer.run(...offer);
+db.prepare(`
+  UPDATE offers SET valid_from = COALESCE(valid_from, '2026-01-01'),
+    valid_until = COALESCE(valid_until, '2027-12-31'),
+    weekdays = COALESCE(NULLIF(weekdays, ''), '0,1,2,3,4,5,6'),
+    status = COALESCE(NULLIF(status, ''), 'active')
+`).run();
+const demoBusiness = db.prepare("SELECT id FROM users WHERE document = '11111111000111'").get();
+if (demoBusiness) db.prepare('UPDATE offers SET owner_user_id = ? WHERE id = 1').run(demoBusiness.id);
 
 const categories = [
   { id: 'todos', label: 'Todos', icon: 'ph-squares-four' },
@@ -396,6 +432,49 @@ function subscriptionFor(userId) {
     ORDER BY CASE s.status WHEN 'active' THEN 0 WHEN 'pending_payment' THEN 1 ELSE 2 END, s.id DESC
     LIMIT 1
   `).get(userId) || null;
+}
+
+function refreshExpiredCoupons() {
+  db.prepare(`
+    UPDATE coupons SET status = 'expired'
+    WHERE status = 'valid' AND date(expires_at) < date('now', 'localtime')
+  `).run();
+}
+
+function couponView(row) {
+  return {
+    id: row.id,
+    code: row.code,
+    offerId: row.offer_id,
+    offerName: row.offer_name,
+    neighborhood: row.neighborhood,
+    plan: row.plan_id,
+    priceLabel: row.price_label,
+    status: row.status,
+    issuedAt: row.issued_at,
+    expiresAt: row.expires_at,
+    redeemedAt: row.redeemed_at,
+    validatedBy: row.validated_by
+  };
+}
+
+function couponById(id) {
+  const row = db.prepare(`
+    SELECT c.*, o.name AS offer_name, o.neighborhood
+    FROM coupons c JOIN offers o ON o.id = c.offer_id WHERE c.id = ?
+  `).get(id);
+  return row ? couponView(row) : null;
+}
+
+function saoPauloWeekday() {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short' }).format(new Date());
+  return { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[parts];
+}
+
+function saoPauloDate() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
 }
 
 function cleanText(value, maxLength = 200) {
@@ -575,8 +654,10 @@ async function handleApi(req, res, url) {
     const rows = db.prepare(`
       SELECT id, name, description AS desc, neighborhood AS bairro, distance,
         price_visitor AS priceVis, price_vip AS priceVip, price_free AS priceFree,
-        image AS img, fallback_icon AS fallbackIcon, note, category AS cat
-      FROM offers WHERE (category = ? OR ? = 'todos') ORDER BY id
+        image AS img, fallback_icon AS fallbackIcon, note, category AS cat,
+        owner_user_id AS ownerUserId, valid_from AS validFrom, valid_until AS validUntil,
+        weekdays, holiday, quantity_total AS quantityTotal, status
+      FROM offers WHERE (category = ? OR ? = 'todos') AND status = 'active' ORDER BY id
     `).all(category, category);
     return sendJson(res, 200, { categories, offers: rows, counts: getOfferCounts() });
   }
@@ -789,6 +870,105 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { dashboard: dashboard(user) });
   }
 
+  const redeemMatch = route.match(/^\/api\/offers\/(\d+)\/redeem$/);
+  if (req.method === 'POST' && redeemMatch) {
+    if (user.type !== 'pf') throw new HttpError(403, 'Apenas clientes podem resgatar ofertas.');
+    refreshExpiredCoupons();
+    const offer = db.prepare('SELECT * FROM offers WHERE id = ?').get(Number(redeemMatch[1]));
+    if (!offer || offer.status !== 'active') throw new HttpError(404, 'Oferta não encontrada ou encerrada.');
+    const today = saoPauloDate();
+    if ((offer.valid_from && today < offer.valid_from) || (offer.valid_until && today > offer.valid_until)) {
+      throw new HttpError(400, 'Esta promoção não está vigente hoje.');
+    }
+    const weekdays = String(offer.weekdays || '').split(',').map(Number);
+    if (!weekdays.includes(saoPauloWeekday())) {
+      throw new HttpError(400, 'Esta promoção não é válida no dia de hoje.');
+    }
+    const existing = db.prepare(`
+      SELECT id FROM coupons WHERE user_id = ? AND offer_id = ? AND status = 'valid' LIMIT 1
+    `).get(user.id, offer.id);
+    if (existing) {
+      return sendJson(res, 200, { coupon: couponById(existing.id), alreadyIssued: true });
+    }
+    if (offer.quantity_total !== null) {
+      const issued = db.prepare('SELECT COUNT(*) AS count FROM coupons WHERE offer_id = ?').get(offer.id).count;
+      if (issued >= offer.quantity_total) throw new HttpError(409, 'Os cupons desta promoção se esgotaram.');
+    }
+    const subscription = subscriptionFor(user.id);
+    const effectivePlan = subscription?.planId === 'vip' && subscription.status === 'active' ? 'vip' : 'free';
+    const priceLabel = effectivePlan === 'vip' ? offer.price_vip : offer.price_free;
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let coupon = null;
+    for (let attempt = 0; attempt < 20 && !coupon; attempt += 1) {
+      const suffix = Array.from(crypto.randomBytes(6), byte => alphabet[byte % alphabet.length]).join('');
+      const code = `EQ-${suffix}`;
+      try {
+        const result = db.prepare(`
+          INSERT INTO coupons(code, offer_id, user_id, plan_id, price_label, expires_at)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `).run(code, offer.id, user.id, effectivePlan, priceLabel, offer.valid_until || today);
+        coupon = couponById(result.lastInsertRowid);
+      } catch (error) {
+        if (error.code !== 'ERR_SQLITE_CONSTRAINT_UNIQUE') throw error;
+        const raced = db.prepare(`
+          SELECT id FROM coupons WHERE user_id = ? AND offer_id = ? AND status = 'valid' LIMIT 1
+        `).get(user.id, offer.id);
+        if (raced) coupon = couponById(raced.id);
+      }
+    }
+    if (!coupon) throw new HttpError(500, 'Não foi possível gerar o cupom. Tente novamente.');
+    return sendJson(res, 201, { coupon, alreadyIssued: false });
+  }
+
+  if (req.method === 'GET' && route === '/api/coupons') {
+    if (user.type !== 'pf') throw new HttpError(403, 'Meus cupons está disponível para contas de clientes.');
+    refreshExpiredCoupons();
+    const status = url.searchParams.get('status') || 'all';
+    if (!['all', 'valid', 'redeemed', 'expired', 'cancelled'].includes(status)) {
+      throw new HttpError(400, 'Status de cupom inválido.');
+    }
+    const rows = db.prepare(`
+      SELECT c.*, o.name AS offer_name, o.neighborhood
+      FROM coupons c JOIN offers o ON o.id = c.offer_id
+      WHERE c.user_id = ? AND (? = 'all' OR c.status = ?)
+      ORDER BY c.id DESC
+    `).all(user.id, status, status);
+    const counts = Object.fromEntries(['valid', 'redeemed', 'expired', 'cancelled'].map(item => [
+      item,
+      db.prepare('SELECT COUNT(*) AS count FROM coupons WHERE user_id = ? AND status = ?').get(user.id, item).count
+    ]));
+    return sendJson(res, 200, { coupons: rows.map(couponView), counts });
+  }
+
+  if (req.method === 'POST' && route === '/api/business/coupons/validate') {
+    if (user.type !== 'pj') throw new HttpError(403, 'A validação está disponível para anunciantes Master.');
+    if (subscriptionFor(user.id)?.status !== 'active') {
+      throw new HttpError(403, 'O plano Master está pendente de pagamento. A validação será liberada após a confirmação.');
+    }
+    refreshExpiredCoupons();
+    const code = cleanText(data.code, 40).toUpperCase();
+    if (!code) throw new HttpError(400, 'Informe o código do cupom.');
+    const row = db.prepare(`
+      SELECT c.*, o.name AS offer_name, o.neighborhood, o.owner_user_id
+      FROM coupons c JOIN offers o ON o.id = c.offer_id WHERE UPPER(c.code) = ?
+    `).get(code);
+    if (!row) throw new HttpError(404, 'Cupom não encontrado.');
+    if (row.owner_user_id !== null && row.owner_user_id !== user.id) {
+      throw new HttpError(403, 'Este cupom pertence a outro anunciante.');
+    }
+    if (row.status === 'redeemed') throw new HttpError(409, 'Este cupom já foi resgatado.');
+    if (row.status === 'expired') throw new HttpError(410, 'Este cupom está vencido.');
+    if (row.status !== 'valid') throw new HttpError(409, 'Este cupom não está válido para uso.');
+    const update = db.prepare(`
+      UPDATE coupons SET status = 'redeemed', redeemed_at = CURRENT_TIMESTAMP, validated_by = ?
+      WHERE id = ? AND status = 'valid'
+    `).run(user.id, row.id);
+    if (update.changes !== 1) throw new HttpError(409, 'Este cupom já foi resgatado.');
+    db.prepare('INSERT INTO business_events(user_id, action, details) VALUES (?, ?, ?)')
+      .run(user.id, 'coupon_validated', code);
+    return sendJson(res, 200, { coupon: couponById(row.id), message: 'Cupom validado com sucesso.' });
+  }
+
   if (req.method === 'GET' && route === '/api/transfers') {
     if (user.type !== 'pf') throw new HttpError(403, 'O extrato está disponível para contas de clientes.');
     const transfers = db.prepare(`
@@ -805,14 +985,23 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'GET' && route === '/api/business/summary' && user.type === 'pj') {
+    refreshExpiredCoupons();
     const registered = db.prepare(`
-      SELECT COUNT(*) AS count FROM business_events WHERE user_id = ? AND action = 'coupon'
+      SELECT COUNT(*) AS count FROM coupons c JOIN offers o ON o.id = c.offer_id
+      WHERE c.status = 'redeemed' AND (o.owner_user_id IS NULL OR o.owner_user_id = ?)
     `).get(user.id).count;
+    const couponCounts = Object.fromEntries(['valid', 'redeemed', 'expired'].map(status => [
+      status,
+      db.prepare(`
+        SELECT COUNT(*) AS count FROM coupons c JOIN offers o ON o.id = c.offer_id
+        WHERE c.status = ? AND (o.owner_user_id IS NULL OR o.owner_user_id = ?)
+      `).get(status, user.id).count
+    ]));
     const events = db.prepare(`
       SELECT action, details, created_at FROM business_events
       WHERE user_id = ? ORDER BY id DESC LIMIT 20
     `).all(user.id);
-    return sendJson(res, 200, { registered, events });
+    return sendJson(res, 200, { registered, couponCounts, events });
   }
 
   if (req.method === 'POST' && route === '/api/transfers') {
@@ -885,7 +1074,7 @@ async function handleApi(req, res, url) {
     }
     if (user.type !== 'pj') throw new HttpError(403, 'Ação disponível para empresas.');
     const labels = {
-      coupon: 'Cupom registrado na simulação',
+      coupon: 'Use a validação de cupom para registrar o resgate',
       profile: 'Perfil da empresa consultado',
       report: 'Relatório de demonstração preparado',
       promotion: 'Solicitação de impulsionamento registrada nesta demonstração',
@@ -905,9 +1094,18 @@ async function handleApi(req, res, url) {
     }
     db.prepare('INSERT INTO business_events(user_id, action, details) VALUES (?, ?, ?)')
       .run(user.id, data.action, details);
+    refreshExpiredCoupons();
     const registered = db.prepare(`
-      SELECT COUNT(*) AS count FROM business_events WHERE user_id = ? AND action = 'coupon'
+      SELECT COUNT(*) AS count FROM coupons c JOIN offers o ON o.id = c.offer_id
+      WHERE c.status = 'redeemed' AND (o.owner_user_id IS NULL OR o.owner_user_id = ?)
     `).get(user.id).count;
+    const couponCounts = Object.fromEntries(['valid', 'redeemed', 'expired'].map(status => [
+      status,
+      db.prepare(`
+        SELECT COUNT(*) AS count FROM coupons c JOIN offers o ON o.id = c.offer_id
+        WHERE c.status = ? AND (o.owner_user_id IS NULL OR o.owner_user_id = ?)
+      `).get(status, user.id).count
+    ]));
     return sendJson(res, 201, { message: labels[data.action], registered });
   }
 

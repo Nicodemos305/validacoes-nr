@@ -409,6 +409,72 @@ async function iniciarSaque(event) {
     }
 }
 
+let filtroCuponsAtual = 'all';
+
+async function resgatarOferta(offerId, button) {
+    if (!usuarioLogado) {
+        mostrarMsgCustomizada('Faça seu cadastro', 'Crie uma conta Free ou entre para gerar seu voucher de desconto.', 'ph-ticket');
+        prepararCadastro('free');
+        return;
+    }
+    if (usuarioLogado.type !== 'pf') {
+        mostrarMsgCustomizada('Área do cliente', 'Contas Master anunciantes não resgatam ofertas como cliente.', 'ph-warning-circle');
+        return;
+    }
+    const original = button?.textContent;
+    if (button) { button.disabled = true; button.textContent = 'Gerando voucher...'; }
+    try {
+        const data = await api(`/api/offers/${Number(offerId)}/redeem`, { method: 'POST', body: '{}' });
+        fecharDetalheOferta();
+        mostrarMsgCustomizada(
+            data.alreadyIssued ? 'Voucher já gerado' : 'Voucher gerado',
+            `${data.coupon.offerName} · código ${data.coupon.code} · válido até ${formatarDataCurta(data.coupon.expiresAt)}. Veja em Meus cupons.`,
+            'ph-ticket'
+        );
+    } catch (error) {
+        mostrarMsgCustomizada('Não foi possível resgatar', error.message, 'ph-warning-circle');
+    } finally {
+        if (button) { button.disabled = false; button.textContent = original || 'Resgatar'; }
+    }
+}
+
+async function carregarCupons(status = filtroCuponsAtual) {
+    filtroCuponsAtual = status;
+    const list = document.getElementById('coupons-list');
+    const summary = document.getElementById('coupons-summary');
+    if (!list || !summary) return;
+    document.querySelectorAll('[data-coupon-filter]').forEach(button => {
+        button.classList.toggle('is-active', button.dataset.couponFilter === status);
+        button.setAttribute('aria-pressed', String(button.dataset.couponFilter === status));
+    });
+    list.innerHTML = '<div class="coupons-empty">Carregando cupons...</div>';
+    try {
+        const data = await api('/api/coupons?status=' + encodeURIComponent(status));
+        summary.innerHTML = [
+            ['Válidos', data.counts.valid || 0],
+            ['Resgatados', data.counts.redeemed || 0],
+            ['Vencidos', data.counts.expired || 0]
+        ].map(([label, count]) => `<article><strong>${count}</strong><span>${label}</span></article>`).join('');
+        const statusLabels = { valid: 'Válido', redeemed: 'Resgatado', expired: 'Vencido', cancelled: 'Cancelado' };
+        list.innerHTML = data.coupons.length ? data.coupons.map(coupon => `
+            <article class="coupon-card is-${escaparHTML(coupon.status)}">
+                <div>
+                    <span class="coupon-status">${statusLabels[coupon.status] || coupon.status}</span>
+                    <h3>${escaparHTML(coupon.offerName)}</h3>
+                    <p>${escaparHTML(coupon.neighborhood || '')} · Plano ${escaparHTML(coupon.plan.toUpperCase())} · ${escaparHTML(coupon.priceLabel)}</p>
+                    <small>Emitido em ${formatarDataCurta(coupon.issuedAt)} · validade ${formatarDataCurta(coupon.expiresAt)}${coupon.redeemedAt ? ` · resgatado em ${formatarDataCurta(coupon.redeemedAt)}` : ''}</small>
+                </div>
+                <strong class="coupon-code">${escaparHTML(coupon.code)}</strong>
+            </article>`).join('') : '<div class="coupons-empty">Nenhum cupom neste status. Resgate uma oferta para gerar seu voucher.</div>';
+    } catch (error) {
+        list.innerHTML = `<div class="coupons-empty">${escaparHTML(error.message)}</div>`;
+    }
+}
+
+function filtrarCupons(status) {
+    carregarCupons(status);
+}
+
 async function executarAcaoEmpresa(action) {
     if (action === 'profile') {
         navegar('perfil');
@@ -424,7 +490,7 @@ async function executarAcaoEmpresa(action) {
             document.querySelectorAll('[data-action="validated"] .pj-badge').forEach(item => {
                 item.textContent = data.registered;
             });
-            mostrarMsgCustomizada('Cupons registrados', `Você já registrou ${data.registered} cupom(ns) nesta demonstração.`, 'ph-ticket');
+            mostrarMsgCustomizada('Cupons da loja', `Válidos: ${data.couponCounts?.valid || 0} · Resgatados: ${data.couponCounts?.redeemed || 0} · Vencidos: ${data.couponCounts?.expired || 0}.`, 'ph-ticket');
         } catch (error) {
             mostrarMsgCustomizada('Erro', error.message);
         }
@@ -432,7 +498,7 @@ async function executarAcaoEmpresa(action) {
     }
 
     try {
-        const data = await api('/api/business/action', {
+        const data = await api('/api/business/coupons/validate', {
             method: 'POST',
             body: JSON.stringify({ action })
         });
@@ -482,19 +548,19 @@ async function registrarCupom(event) {
     button.disabled = true;
     cancelButton.disabled = true;
     button.setAttribute('aria-busy', 'true');
-    button.textContent = 'Registrando…';
+    button.textContent = 'Validando…';
     error.classList.add('hidden');
     try {
         const data = await api('/api/business/action', {
             method: 'POST',
-            body: JSON.stringify({ action: 'coupon', details: code })
+            body: JSON.stringify({ code })
         });
         document.querySelectorAll('[data-action="coupon"] .pj-badge, [data-action="validated"] .pj-badge').forEach(item => {
             item.textContent = data.registered;
         });
         cupomEmAndamento = false;
         fecharModalCupom();
-        mostrarMsgCustomizada('Cupom registrado', `${data.message}. Total registrado: ${data.registered}.`, 'ph-ticket');
+        mostrarMsgCustomizada('Cupom validado', `${data.coupon.offerName} · código ${data.coupon.code} resgatado com sucesso.`, 'ph-check-circle');
     } catch (err) {
         error.textContent = err.message;
         error.classList.remove('hidden');
@@ -503,7 +569,7 @@ async function registrarCupom(event) {
         button.disabled = false;
         cancelButton.disabled = false;
         button.removeAttribute('aria-busy');
-        button.textContent = 'Registrar';
+        button.textContent = 'Validar';
     }
 }
 
@@ -511,8 +577,8 @@ function renderizarMenuPJ() {
     if (!usuarioLogado || usuarioLogado.type !== 'pj') return;
     document.getElementById('pj-nome-empresa').innerText = usuarioLogado.name;
     const items = [
-        ['ph-ticket', 'Registrar Cupom', 'text-blue-500', 'bg-blue-50', 'coupon'],
-        ['ph-ticket', 'Cupons Registrados', 'text-eqOrange', 'bg-orange-50', 'validated'],
+        ['ph-ticket', 'Validar Cupom', 'text-blue-500', 'bg-blue-50', 'coupon'],
+        ['ph-ticket', 'Cupons da Loja', 'text-eqOrange', 'bg-orange-50', 'validated'],
         ['ph-chart-line-up', 'Relatórios', 'text-green-600', 'bg-green-50', 'report'],
         ['ph-pencil-simple', 'Perfil', 'text-gray-700', 'bg-white border border-gray-200', 'profile'],
         ['ph-megaphone', 'Impulsionar', 'text-purple-600', 'bg-purple-50', 'promotion'],

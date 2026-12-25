@@ -164,6 +164,8 @@ Campos do layout:
 
 ## Fase 3 — Ofertas, resgate e cupons
 
+Status em 25/12/2026: implementada nesta etapa, com validade e dias no card, voucher único, Meus cupons por status e validação Master com recusa de cupom vencido ou reutilizado.
+
 ### Card da oferta
 
 Incluir:

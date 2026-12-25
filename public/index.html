@@ -37,7 +37,7 @@
                 <a href="#" onclick="navegar('como-usar'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-device-mobile-camera text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Como usar</span>
                 </a>
-                <a href="#" onclick="mostrarMsgCustomizada('Meus cupons', 'A área de cupons por status entra na Fase 3 do plano de ajustes.'); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
+                <a href="#" onclick="navegar('cupons'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
                     <i class="ph ph-ticket text-xl text-eqRed mr-3"></i> <span class="font-semibold text-sm">Meus cupons</span>
                 </a>
                 <a href="#" onclick="navegar('perfil'); toggleMenu(); return false" class="flex items-center p-3 rounded-xl hover:bg-gray-50 text-gray-700 transition">
@@ -518,6 +518,22 @@
                 </div>
             </section>
             
+            <section id="screen-cupons" class="screen coupons-screen">
+                <div class="coupons-wrap">
+                    <p class="coupons-eyebrow">EuQuero Vantagens</p>
+                    <h2>Meus cupons</h2>
+                    <p class="coupons-intro">Apresente o código ao anunciante para validar o resgate.</p>
+                    <div class="coupon-filters" role="group" aria-label="Filtrar cupons por status">
+                        <button type="button" data-coupon-filter="all" onclick="filtrarCupons('all')">Todos</button>
+                        <button type="button" data-coupon-filter="valid" onclick="filtrarCupons('valid')">Válidos</button>
+                        <button type="button" data-coupon-filter="redeemed" onclick="filtrarCupons('redeemed')">Resgatados</button>
+                        <button type="button" data-coupon-filter="expired" onclick="filtrarCupons('expired')">Vencidos</button>
+                    </div>
+                    <div id="coupons-summary" class="coupons-summary"></div>
+                    <div id="coupons-list" class="coupons-list" aria-live="polite"></div>
+                </div>
+            </section>
+
             <section id="screen-como-usar" class="screen plans-screen">
                 <div class="plans-wrap">
                     <p class="plans-eyebrow">Como usar</p>
@@ -624,14 +640,14 @@
 
         <div id="modal-cupom" role="dialog" aria-modal="true" aria-labelledby="cupom-titulo" class="fixed inset-0 bg-black/70 z-[70] hidden flex-col items-center justify-center p-4 backdrop-blur-sm" onclick="if(event.target===this) fecharModalCupom()">
             <form id="form-cupom" onsubmit="registrarCupom(event)" class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-floating">
-                <h2 id="cupom-titulo" class="font-display text-xl font-bold text-gray-800">Registrar cupom</h2>
-                <p class="text-xs text-gray-500 mt-2">Esta demonstração registra o código localmente; ela não consulta nem valida cupons reais.</p>
+                <h2 id="cupom-titulo" class="font-display text-xl font-bold text-gray-800">Validar cupom</h2>
+                <p class="text-xs text-gray-500 mt-2">Informe o código apresentado pelo cliente. Cupons vencidos ou já resgatados serão recusados.</p>
                 <label for="cupom-codigo" class="block text-xs font-bold text-gray-600 mt-5 mb-2">Código do cupom</label>
                 <input id="cupom-codigo" type="text" maxlength="100" autocomplete="off" required class="w-full rounded-xl border border-gray-200 p-3 text-gray-800 outline-none focus:border-eqOrange focus:ring-4 focus:ring-orange-100">
                 <p id="cupom-erro" role="alert" class="hidden text-xs text-red-600 mt-2"></p>
                 <div class="flex gap-3 mt-5">
                     <button id="cupom-cancel" type="button" onclick="fecharModalCupom()" class="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-bold text-gray-700">Cancelar</button>
-                    <button id="cupom-submit" type="submit" class="flex-1 rounded-xl bg-eqRed py-3 text-sm font-bold text-white">Registrar</button>
+                    <button id="cupom-submit" type="submit" class="flex-1 rounded-xl bg-eqRed py-3 text-sm font-bold text-white">Validar</button>
                 </div>
             </form>
         </div>
@@ -641,7 +657,7 @@
             <article class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-floating relative max-h-[90vh] overflow-y-auto">
                 <button type="button" aria-label="Fechar detalhes da oferta" onclick="fecharDetalheOferta()" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/40 text-white flex items-center justify-center"><i class="ph ph-x text-lg"></i></button>
                 <div class="h-48 bg-gray-100 relative"><img id="detalhe-img" class="w-full h-full object-cover" alt=""><div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div><h2 id="detalhe-nome" class="absolute bottom-4 left-5 right-5 font-display font-bold text-xl text-white"></h2></div>
-                <div class="p-5"><p id="detalhe-local" class="text-xs text-eqOrange font-bold mb-3"></p><p id="detalhe-descricao" class="text-sm text-gray-600 leading-relaxed"></p><p id="detalhe-nota" class="text-xs text-eqRed bg-red-50 rounded-xl p-3 mt-3 hidden"></p><h3 class="text-xs uppercase tracking-wider font-bold text-gray-400 mt-5 mb-2">Seus preços</h3><div class="grid grid-cols-3 gap-2 text-center" id="detalhe-precos"></div></div>
+                <div class="p-5"><p id="detalhe-local" class="text-xs text-eqOrange font-bold mb-3"></p><p id="detalhe-descricao" class="text-sm text-gray-600 leading-relaxed"></p><p id="detalhe-nota" class="text-xs text-eqRed bg-red-50 rounded-xl p-3 mt-3 hidden"></p><h3 class="text-xs uppercase tracking-wider font-bold text-gray-400 mt-5 mb-2">Seus preços</h3><div class="grid grid-cols-3 gap-2 text-center" id="detalhe-precos"></div><p id="detalhe-validade" class="offer-validity"></p><button type="button" id="detalhe-resgatar" class="offer-redeem-button">Resgatar</button></div>
             </article>
         </div>
 

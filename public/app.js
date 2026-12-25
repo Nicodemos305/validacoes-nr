@@ -52,11 +52,11 @@ let ofertasDB = [];
         }
 
         function navegar(rotaId) {
-            if (!usuarioLogado && ['menu-pj','renda','extrato','dna','perfil','configuracoes'].includes(rotaId)) {
+            if (!usuarioLogado && ['menu-pj','renda','extrato','dna','perfil','configuracoes','cupons'].includes(rotaId)) {
                 rotaDepoisDoLogin = rotaId;
                 rotaId = 'login';
             }
-            if (usuarioLogado?.type === 'pj' && ['home-pf', 'dna', 'renda', 'extrato'].includes(rotaId)) rotaId = 'menu-pj';
+            if (usuarioLogado?.type === 'pj' && ['home-pf', 'dna', 'renda', 'extrato', 'cupons'].includes(rotaId)) rotaId = 'menu-pj';
             if (usuarioLogado?.type === 'pf' && rotaId === 'menu-pj') rotaId = 'home-pf';
             if (rotaId === 'home') {
                 if(usuarioLogado) rotaId = usuarioLogado.type === 'pf' ? 'home-pf' : 'menu-pj';
@@ -99,7 +99,8 @@ let ofertasDB = [];
                     'renda': 'Sua Carteira Digital',
                     'extrato': 'Extrato de Saques',
                     'dna': 'Sua Família DNA',
-                    'como-usar': 'Como Aproveitar'
+                    'como-usar': 'Como usar',
+                    'cupons': 'Meus cupons'
                     ,'perfil': 'Meu Perfil'
                     ,'configuracoes': 'Configurações'
                 };
@@ -109,6 +110,7 @@ let ofertasDB = [];
             atualizarNavAtivo(rotaId);
 
             popularTela(rotaId);
+            if (rotaId === 'cupons') carregarCupons();
             
             // Rola para o topo sempre que trocar de tela
             const contentArea = document.querySelector('.content-area');
@@ -513,6 +515,19 @@ let ofertasDB = [];
             }).join('');
         }
 
+        function formatarDataCurta(value) {
+            if (!value) return 'Consulte';
+            const [year, month, day] = String(value).slice(0, 10).split('-');
+            return day && month && year ? `${day}/${month}/${year}` : value;
+        }
+
+        function diasPromocao(oferta) {
+            const labels = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+            const active = new Set(String(oferta.weekdays || '').split(',').map(Number));
+            return labels.map((label, index) => `<span class="offer-day ${active.has(index) ? 'is-active' : ''}" aria-label="${active.has(index) ? 'válido' : 'não válido'} no dia ${index}">${label}</span>`).join('') +
+                `<span class="offer-day ${oferta.holiday ? 'is-active' : ''}" title="Feriados">F</span>`;
+        }
+
         function renderizarOfertas() {
             const container = document.getElementById('ofertas-container');
             const lista = ofertasDB.filter(off => {
@@ -532,7 +547,8 @@ let ofertasDB = [];
             }
 
             container.innerHTML = lista.map(off => `
-                <button type="button" onclick="abrirDetalheOferta(${Number(off.id)})" class="text-left bg-white rounded-[1.5rem] shadow-card overflow-hidden border border-gray-100 flex flex-col transition-transform hover:shadow-lg relative group cursor-pointer">
+                <article class="offer-card text-left bg-white rounded-[1.5rem] shadow-card overflow-hidden border border-gray-100 flex flex-col transition-transform hover:shadow-lg relative group">
+                    <button type="button" onclick="abrirDetalheOferta(${Number(off.id)})" class="offer-card-main" aria-label="Ver detalhes de ${escaparHTML(off.name || 'oferta')}">
                     <!-- Imagem Grande e Tag Premium -->
                     <div class="h-40 w-full bg-gray-200 relative overflow-hidden">
                         <img src="${escaparHTML(off.img)}" alt="${escaparHTML(off.name || 'Oferta')}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.style.display='none'">
@@ -548,7 +564,10 @@ let ofertasDB = [];
                     <div class="p-4 flex-1">
                         <p class="text-xs text-gray-600 font-medium line-clamp-2">${escaparHTML(off.desc || 'Consulte as condições desta oferta.')}</p>
                         ${off.note ? `<p class="text-[9px] text-eqRed italic mt-2 leading-tight bg-red-50 p-2 rounded-lg"><i class="ph ph-info mr-1"></i>${escaparHTML(off.note)}</p>` : ''}
+                        <p class="offer-validity">Validade da promoção <strong>${formatarDataCurta(off.validUntil)}</strong></p>
+                        <div class="offer-days" aria-label="Dias da promoção">${diasPromocao(off)}</div>
                     </div>
+                    </button>
                     
                     <div class="grid grid-cols-3 divide-x divide-gray-100 border-t border-gray-100 bg-gray-50">
                         <div class="py-3 px-2 text-center flex flex-col justify-center">
@@ -565,7 +584,8 @@ let ofertasDB = [];
                             <span class="block text-base font-extrabold text-eqRed">${escaparHTML(off.priceVip || 'Consulte')}</span>
                         </div>
                     </div>
-                </button>
+                    <button type="button" class="offer-redeem-button" onclick="resgatarOferta(${Number(off.id)}, this)">Resgatar</button>
+                </article>
             `).join('');
         }
 
@@ -674,6 +694,9 @@ let ofertasDB = [];
             nota.textContent = oferta.note || '';
             nota.classList.toggle('hidden', !oferta.note);
             const precos = [['Visitante',oferta.priceVis,'text-gray-700'],['Free',oferta.priceFree,'text-eqOrange'],['VIP',oferta.priceVip,'text-eqRed']];
+            document.getElementById('detalhe-validade').innerHTML = `Validade da promoção <strong>${formatarDataCurta(oferta.validUntil)}</strong><span class="offer-days">${diasPromocao(oferta)}</span>`;
+            const redeemButton = document.getElementById('detalhe-resgatar');
+            redeemButton.onclick = () => resgatarOferta(oferta.id, redeemButton);
             document.getElementById('detalhe-precos').innerHTML = precos.map(([label,price,color]) => `<div class="rounded-xl bg-gray-50 p-3"><span class="block text-[9px] uppercase font-bold text-gray-400">${label}</span><strong class="block ${color} mt-1">${escaparHTML(price || 'Consulte')}</strong></div>`).join('');
             modal.classList.remove('hidden'); modal.classList.add('flex');
             modal.querySelector('button')?.focus();
